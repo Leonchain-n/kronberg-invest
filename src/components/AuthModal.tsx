@@ -273,8 +273,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <span className="text-[10px] uppercase font-mono text-[#A35139] dark:text-[#FFB162]">Local</span>
             </div>
             <p className="text-[11px] text-[#2C3B4D]/85 dark:text-[#C9C1B1]/85 leading-relaxed">
-              Run <code className="font-mono font-semibold text-[#A35139] dark:text-[#FFB162]">npm run setup</code> (or set{' '}
-              <code className="font-mono">VITE_SUPABASE_URL</code> &amp; <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in <code className="font-mono">.env</code>) and execute <code className="font-mono">supabase/schema.sql</code> to ground all accounts in Supabase.
+              Run <code className="font-mono font-semibold text-[#A35139] dark:text-[#FFB162]">npm run setup</code> to connect Supabase, then run <code className="font-mono">supabase/schema.sql</code> once in the Supabase SQL Editor. Get the URL and publishable key from the project’s Connect dialog. See <code className="font-mono">README.md</code> for the quick setup.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button

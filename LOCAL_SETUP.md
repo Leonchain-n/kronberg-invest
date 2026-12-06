@@ -1,51 +1,31 @@
-# Local Hosting Guide — Kronberg Capital Group
+# Local setup
 
-This application is configured to run permanently on your local machine or private server, grounded directly in your Supabase Postgres & Auth project.
+For the shortest path, follow [README.md](README.md). This file covers the configuration details.
 
-## Prerequisites
-- **Node.js** 18+ (`node -v`)
-- A **Supabase** project (Cloud or local Supabase CLI)
+## Requirements
 
-## Step 1: Install Dependencies
-```bash
-npm install
-```
+- Node.js 20.19 or newer (Vite 8 requirement)
+- A Supabase project
 
-## Step 2: Connect Your Supabase Project (1-Command Setup)
-Run the interactive setup helper to create your `.env` file:
-```bash
-npm run setup
-```
-It will prompt you for:
-1. **Supabase Project URL** (`https://your-project.supabase.co`)
-2. **Supabase Public Anon Key**
-3. **Supabase Service Role Key** *(optional, but unlocks Admin account creation, password resets, and user deletion directly from the Admin dashboard)*
-4. **Backup Admin Email** *(optional)*
+## Local configuration
 
-*(You can also copy `.env.example` to `.env` manually.)*
+1. Run `npm install`.
+2. Run `npm run setup` and enter the Supabase Project URL and Publishable key. A legacy anon key also works. The optional server-only service role key is not needed for ordinary signup, login, and investor data access.
+3. In the Supabase SQL Editor, run the complete `supabase/schema.sql` file once on a new project. It creates the app tables, row security policies, database functions, and starter asset records.
+4. In **Authentication → URL Configuration**, set the local Site URL to `http://localhost:3000` and allow `http://localhost:3000/**` as a Redirect URL.
+5. Run `npm run dev` and open `http://localhost:3000`.
 
-## Step 3: Initialize the Database Schema
-1. Open your Supabase Dashboard → **SQL Editor**.
-2. Copy the entire contents of `supabase/schema.sql`, paste into a new query, and click **Run**.
-   - This provisions all tables (`profiles`, `assets`, `portfolio_holdings`, `transactions`, `managed_contracts`, `notifications`, `announcements`, `audit_logs`, `advisory_inquiries`), Row Level Security policies, atomic RPC functions, and seeds all 23 institutional assets.
-3. Recommended for local testing: in Supabase Dashboard → **Authentication → Providers → Email**, disable **Confirm email** so newly registered local users can sign in immediately without email confirmation delays.
+Create your own first account before sharing the app. The first account created in a fresh database is assigned the admin role. Email confirmation can stay enabled; use the confirmation link sent by Supabase, or enter the code if the email template includes one.
 
-## Step 4: Start the Platform Locally
-```bash
-npm run dev
-```
-For a production build locally:
-```bash
-npm run build
-npm run start
-```
-Open **http://localhost:3000** in your browser.
+## Vercel configuration
 
-## First Admin Account & Investor Accounts
-- **First Account = Automatic Executive Admin**: The very first user who registers on a fresh database is automatically assigned `role = 'admin'` in Supabase (`profiles.role`).
-- **Additional Investors**: Register additional investor accounts (or create them from the Admin Dashboard if `SUPABASE_SERVICE_ROLE_KEY` is configured).
-- **Deposit & Withdrawal Authorization Flow**:
-  - Investor deposit and withdrawal requests are recorded with status `pending` and do **not** alter cash reserves until authorized.
-  - Sign in as Admin and open the **Pending Deposit & Withdrawal Authorization Queue** (top of Admin Console or inside the **Transactions** tab / Investor Dossier) to click **Authorize & Grant** (updates `available_cash` atomically and marks `completed`) or **Decline**.
-- **Full Admin Account Controls**:
-  - Edit Cash Reserve digits, set Exact Total Portfolio Balance, credit ROI/profit distributions, edit/backdate/delete any Transaction History entry, adjust Holdings & ROI %, manage Index Fund Contract dates/rates, toggle KYC/2FA/Verification, reset investor passwords, or delete accounts.
+Add these Vercel environment variables for the environments you deploy, then redeploy:
+
+- `VITE_SUPABASE_URL`: Supabase Project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: Supabase Publishable key or legacy anon key
+
+Add the deployed Vercel domain under Supabase **Authentication → URL Configuration**. Keep service role or secret keys out of all `VITE_` variables. Some server-side admin operations require `SUPABASE_SERVICE_ROLE_KEY`; it is optional and must remain server-only.
+
+## Preview without Supabase
+
+The app can run in browser preview mode without a Supabase project, but preview accounts and data are stored only in that browser. They are not connected to a shared database.
