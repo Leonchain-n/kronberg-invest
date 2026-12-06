@@ -1,0 +1,342 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { AboutSection } from './components/AboutSection';
+import { MarketOverview } from './components/MarketOverview';
+import { InvestmentCategoriesSection } from './components/InvestmentCategoriesSection';
+import { UserDashboard } from './components/UserDashboard';
+import { AdminDashboard } from './components/AdminDashboard';
+import { FinancialTools } from './components/FinancialTools';
+import { Footer } from './components/Footer';
+import { AssetTradeModal } from './components/AssetTradeModal';
+import { ProspectusModal } from './components/ProspectusModal';
+import { AuthModal } from './components/AuthModal';
+import { NewsTerminal } from './components/NewsTerminal';
+import { ManagedInvestmentsPage } from './components/ManagedInvestmentsPage';
+import { User, AssetOpportunity } from './types';
+import { storage } from './services/storage';
+import { auth } from './services/auth';
+import { INITIAL_ASSETS } from './services/marketData';
+import { isSupabaseConfigured } from './lib/supabase';
+
+const THEME_STORAGE_KEY = 'kronberg_theme_preference';
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<User | null>(() =>
+    isSupabaseConfigured ? null : auth.getCurrentUser()
+  );
+  const [currentView, setCurrentView] = useState<
+    'home' | 'categories' | 'markets' | 'dashboard' | 'admin' | 'tools' | 'news' | 'managed'
+  >('home');
+  const [assets, setAssets] = useState<AssetOpportunity[]>(() =>
+    isSupabaseConfigured ? INITIAL_ASSETS : storage.getAssets()
+  );
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      return saved === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  // Modals state
+  const [tradeAsset, setTradeAsset] = useState<AssetOpportunity | null>(null);
+  const [prospectusAsset, setProspectusAsset] = useState<AssetOpportunity | null>(null);
+  const [authModalConfig, setAuthModalConfig] = useState<{
+    isOpen: boolean;
+    initialTab: 'login' | 'register' | 'resetPassword';
+  }>({
+    isOpen: false,
+    initialTab: 'login',
+  });
+
+  const refreshAssets = useCallback(async () => {
+    const latest = await storage.fetchAssets();
+    setAssets(latest);
+  }, []);
+
+  // Hydrate Supabase session & asset catalog on mount + subscribe to auth state changes
+  useEffect(() => {
+    let active = true;
+
+    void refreshAssets();
+
+    if (isSupabaseConfigured) {
+      void auth.getCurrentSessionUser().then((user) => {
+        if (active && user) {
+          setCurrentUser(user);
+        }
+      });
+
+      const unsubscribe = auth.initAuthListener(
+        (user) => {
+          if (active) {
+            setCurrentUser(user);
+            // Supabase confirmation links return to the app with a verified session.
+            // Close the pending signup modal when that session is established.
+            setAuthModalConfig((current) =>
+              current.isOpen ? { ...current, isOpen: false } : current
+            );
+          }
+        },
+        () => {
+          if (active) {
+            setAuthModalConfig({ isOpen: true, initialTab: 'resetPassword' });
+          }
+        }
+      );
+
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [refreshAssets]);
+
+  // Sync Dark / Light Mode state to <html>, <body>, and localStorage
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+      document.body.classList.remove('bg-[#EEE9DF]', 'bg-white', 'text-[#1B2632]');
+      document.body.classList.add('bg-[#1B2632]', 'text-[#EEE9DF]');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.body.classList.remove('bg-[#1B2632]', 'text-[#EEE9DF]', 'text-white');
+      document.body.classList.add('bg-[#EEE9DF]', 'text-[#1B2632]');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDarkMode ? 'dark' : 'light');
+    } catch {
+      // ignore storage failure
+    }
+  }, [isDarkMode]);
+
+  const toggleTheme = () => {
+    setIsDarkMode((prev) => !prev);
+  };
+
+  const handleOpenAuth = (initialTab: 'login' | 'register' | 'resetPassword' = 'login') => {
+    setAuthModalConfig({ isOpen: true, initialTab });
+  };
+
+  const handleAuthSuccess = (user: User) => {
+    setCurrentUser(user);
+    if (currentView !== 'managed') {
+      if (user.role === 'admin') {
+        setCurrentView('admin');
+      } else {
+        setCurrentView('dashboard');
+      }
+    }
+    void refreshAssets();
+  };
+
+  const handleTradeSuccess = async () => {
+    const updated = await auth.getCurrentSessionUser();
+    if (updated) {
+      setCurrentUser(updated);
+    }
+    await refreshAssets();
+  };
+
+  const handleTradeBySymbol = (symbol: string) => {
+    const matched = assets.find((a) => a.symbol.toUpperCase() === symbol.toUpperCase());
+    if (matched) {
+      setTradeAsset(matched);
+    } else {
+      const loose = assets.find(
+        (a) =>
+          a.symbol.toLowerCase().includes(symbol.toLowerCase()) ||
+          a.name.toLowerCase().includes(symbol.toLowerCase())
+      );
+      if (loose) {
+        setTradeAsset(loose);
+      }
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col font-sans transition-colors duration-200 bg-[#EEE9DF] text-[#1B2632] dark:bg-[#1B2632] dark:text-[#EEE9DF]">
+      {/* Global Navigation Bar */}
+      <Navbar
+        currentUser={currentUser}
+        onNavigate={(view) => {
+          setCurrentView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          if ((view === 'dashboard' || view === 'admin') && isSupabaseConfigured) {
+            void auth.getCurrentSessionUser().then((fresh) => {
+              if (fresh) setCurrentUser(fresh);
+            });
+          }
+        }}
+        currentView={currentView}
+        onOpenAuth={handleOpenAuth}
+        onUserChange={setCurrentUser}
+        isDarkMode={isDarkMode}
+        onToggleTheme={toggleTheme}
+      />
+
+      {/* Main View Port */}
+      <main className="flex-1">
+        <div key={currentView} className="animate-fade-up">
+        {/* VIEW 1: HOME (ABOUT KRONBERG CAPITAL GROUP) */}
+        {currentView === 'home' && (
+          <>
+            <Hero
+              onGetStarted={() => {
+                if (currentUser) {
+                  setCurrentView('dashboard');
+                } else {
+                  handleOpenAuth('register');
+                }
+              }}
+              onExplore={() => {
+                setCurrentView('categories');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+
+            <AboutSection
+              onExploreOpportunities={() => {
+                setCurrentView('categories');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenManaged={() => {
+                setCurrentView('managed');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenAuth={(tab) => handleOpenAuth(tab)}
+              isSignedIn={!!currentUser}
+            />
+          </>
+        )}
+
+        {/* VIEW 2: CATEGORIES */}
+        {currentView === 'categories' && (
+          <InvestmentCategoriesSection
+            assets={assets}
+            onSelectAsset={(asset) => setProspectusAsset(asset)}
+            onTradeAsset={(asset) => setTradeAsset(asset)}
+          />
+        )}
+
+        {/* VIEW 3: MARKETS */}
+        {currentView === 'markets' && (
+          <MarketOverview
+            assets={assets}
+            onSelectAsset={(asset) => setProspectusAsset(asset)}
+            onTradeAsset={(asset) => setTradeAsset(asset)}
+          />
+        )}
+
+        {/* VIEW 4: TOOLS & CALCULATORS */}
+        {currentView === 'tools' && (
+          <FinancialTools
+            assets={assets}
+            onTradeAsset={(asset) => setTradeAsset(asset)}
+          />
+        )}
+
+        {/* VIEW 5: USER DASHBOARD */}
+        {currentView === 'dashboard' && currentUser && (
+          <UserDashboard
+            user={currentUser}
+            onTradeAsset={(asset) => setTradeAsset(asset)}
+            onSelectAsset={(asset) => setProspectusAsset(asset)}
+            onUserUpdate={setCurrentUser}
+            isDarkMode={isDarkMode}
+            onToggleTheme={toggleTheme}
+            onExploreAssets={() => {
+              setCurrentView('categories');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {/* VIEW 6: ADMINISTRATOR BACKEND */}
+        {currentView === 'admin' && currentUser && (
+          <AdminDashboard
+            currentUser={currentUser}
+            onNavigateHome={() => setCurrentView('home')}
+            onCurrentUserUpdated={(updated) => setCurrentUser(updated)}
+          />
+        )}
+
+        {/* VIEW 7: REALTIME NEWS & INTELLIGENCE TERMINAL */}
+        {currentView === 'news' && (
+          <NewsTerminal
+            onTradeAsset={handleTradeBySymbol}
+            onSelectCategory={() => {
+              setCurrentView('categories');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {/* VIEW 8: EXCLUSIVE MANAGED COMMODITIES & INDEX FUNDS */}
+        {currentView === 'managed' && (
+          <ManagedInvestmentsPage
+            user={currentUser}
+            onOpenAuth={(tab) => handleOpenAuth(tab)}
+            onUserUpdate={(updated) => setCurrentUser(updated)}
+            onNavigateDashboard={() => {
+              setCurrentView('dashboard');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+        </div>
+      </main>
+
+      {/* Global Institutional Footer */}
+      <Footer
+        onNavigate={(view) => {
+          setCurrentView(view);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        isDarkMode={isDarkMode}
+        onSetTheme={(dark) => setIsDarkMode(dark)}
+      />
+
+      {/* MODAL: ASSET TRADE SIMULATOR */}
+      {tradeAsset && (
+        <AssetTradeModal
+          asset={tradeAsset}
+          user={currentUser}
+          onClose={() => setTradeAsset(null)}
+          onSuccess={() => {
+            void handleTradeSuccess();
+          }}
+          onOpenAuth={() => handleOpenAuth('login')}
+        />
+      )}
+
+      {/* MODAL: OFFICIAL PROSPECTUS */}
+      {prospectusAsset && (
+        <ProspectusModal
+          asset={prospectusAsset}
+          onClose={() => setProspectusAsset(null)}
+          onTrade={() => {
+            const target = prospectusAsset;
+            setProspectusAsset(null);
+            setTradeAsset(target);
+          }}
+        />
+      )}
+
+      {/* MODAL: AUTHENTICATION */}
+      {authModalConfig.isOpen && (
+        <AuthModal
+          initialTab={authModalConfig.initialTab}
+          onClose={() => setAuthModalConfig({ isOpen: false, initialTab: 'login' })}
+          onSuccess={handleAuthSuccess}
+        />
+      )}
+    </div>
+  );
+}

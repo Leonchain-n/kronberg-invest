@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-serif: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    /* Kronberg Capital Group Company Colors */
+    --color-slate-deep: #1B2632;
+    --color-slate-elevated: #2C3B4D;
+    --color-slate-hover: #37495F;
+    --color-slate-inset: #141D26;
+    --color-amber: #FFB162;
+    --color-terracotta: #A35139;
+    --color-amber-light: #FFC88A;
+    --color-alabaster: #EEE9DF;
+    --color-stone: #C9C1B1;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
+  }
+
+  .font-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Institutional Glassmorphism */
+.glass-panel {
+  background: rgba(27, 38, 50, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 177, 98, 0.24);
+}
+
+.glass-panel-light {
+  background: rgba(238, 233, 223, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(27, 38, 50, 0.14);
+}
+
+/* Adaptive Warm Copper & Amber Typography for Light & Dark Themes */
+.gold-gradient-text {
+  background: linear-gradient(135deg, #1B2632 0%, #A35139 62%, #D97F43 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.dark .gold-gradient-text {
+  background: linear-gradient(135deg, #EEE9DF 12%, #FFB162 64%, #A35139 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-gradient-text-on-navy {
+  background: linear-gradient(135deg, #EEE9DF 12%, #FFB162 64%, #A35139 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-gradient-bg {
+  background: linear-gradient(135deg, #FFB162 0%, #A35139 100%);
+}
+
+/* Motion & Smooth Entrance Animations (GPU-Composited) */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.6%, -0.6%, 0);
+  }
+}
+
+@keyframes glowSlow {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeIn 500ms ease-out both;
+}
+
+.animate-kenburns {
+  animation: kenBurns 12s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-glow-slow {
+  animation: glowSlow 9s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.card-interactive {
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, box-shadow 240ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-kenburns,
+  .animate-glow-slow {
+    animation: none !important;
+  }
+  .card-interactive:hover {
+    transform: none !important;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 177, 98, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(163, 81, 57, 0.75);
+}

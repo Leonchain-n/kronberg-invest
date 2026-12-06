@@ -1,0 +1,6 @@
+{
+  "name": "Aureus Global Asset Management",
+  "description": "Premium multi-asset institutional investment and trading platform offering diversified global equities, real estate, commodities, forex, crypto, timberland, and licensed cannabis investments with personalized portfolio intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
