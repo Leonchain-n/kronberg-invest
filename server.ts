@@ -21,8 +21,8 @@ const neonPool: PgPool | null = DATABASE_URL
   ? new Pool({ connectionString: DATABASE_URL, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 })
   : null;
 const isServiceRoleConfigured = Boolean(neonPool);
-const isSupabaseAdminConfigured = Boolean(neonPool);
-const supabaseAdmin: NeonDatabaseClient | null = neonPool ? new NeonDatabaseClient(neonPool) : null;
+const isNeonConfiguredServer = Boolean(neonPool);
+const neonAdminDb: NeonDatabaseClient | null = neonPool ? new NeonDatabaseClient(neonPool) : null;
 function createUserScopedClient(userId: string): NeonDatabaseClient | null {
   return neonPool ? new NeonDatabaseClient(neonPool, userId) : null;
 }
@@ -99,8 +99,8 @@ function mapDbRowToAsset(row: Record<string, unknown>) {
 }
 
 async function ensureAssetsSeeded() {
-  if (!supabaseAdmin) return;
-  const { count, error } = await supabaseAdmin
+  if (!neonAdminDb) return;
+  const { count, error } = await neonAdminDb
     .from('assets')
     .select('id', { count: 'exact', head: true });
 
@@ -111,7 +111,7 @@ async function ensureAssetsSeeded() {
 
   if ((count ?? 0) === 0) {
     const rows = INITIAL_ASSETS.map(mapAssetToDbRow);
-    const { error: upsertErr } = await supabaseAdmin
+    const { error: upsertErr } = await neonAdminDb
       .from('assets')
       .upsert(rows, { onConflict: 'id' });
     if (upsertErr) {
@@ -130,10 +130,28 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
     const userId = session.user.id;
     const email = session.user.email.toLowerCase();
     const db = createUserScopedClient(userId)!;
-    const { data: profile } = await db.from('profiles').select('*').eq('id', userId).maybeSingle();
-    if (!profile) { res.status(403).json({ error: 'Investor profile record not found.' }); return; }
+    const { data: existingProfile } = await db.from('profiles').select('*').eq('id', userId).maybeSingle();
+    let profile = existingProfile;
+    if (!profile) {
+      const adminByEmail = Boolean(ADMIN_EMAIL && email === ADMIN_EMAIL);
+      const { data: provisioned, error } = await neonAdminDb!.from('profiles').insert({
+        id: userId,
+        full_name: session.user.name || email.split('@')[0] || 'Investor',
+        email,
+        phone: (session.user as any).phone || '',
+        country: (session.user as any).country || 'United Kingdom',
+        role: adminByEmail ? 'admin' : 'user',
+        is_verified: Boolean(session.user.emailVerified),
+        kyc_status: adminByEmail ? 'verified' : 'unsubmitted',
+        two_factor_enabled: false,
+        referral_code: (session.user as any).referralCode || null,
+        available_cash: adminByEmail ? 1250000 : 25000,
+      }).select('*').single();
+      if (error || !provisioned) { res.status(403).json({ error: 'Investor profile could not be provisioned.' }); return; }
+      profile = provisioned;
+    }
     if (ADMIN_EMAIL && email === ADMIN_EMAIL && profile.role !== 'admin') {
-      await supabaseAdmin!.from('profiles').update({ role: 'admin', is_verified: true, kyc_status: 'verified', updated_at: new Date().toISOString() }).eq('id', userId);
+      await neonAdminDb!.from('profiles').update({ role: 'admin', is_verified: true, kyc_status: 'verified', updated_at: new Date().toISOString() }).eq('id', userId);
       profile.role = 'admin'; profile.is_verified = true; profile.kyc_status = 'verified';
     }
     req.authUser = { id: userId, email };
@@ -198,7 +216,7 @@ async function startServer() {
     res.json({
       ok: true,
       neonPostgresConfigured: Boolean(neonPool),
-      neonConfigured: isSupabaseAdminConfigured,
+      neonConfigured: isNeonConfiguredServer,
       serviceRoleConfigured: isServiceRoleConfigured,
       adminEmailConfigured: Boolean(ADMIN_EMAIL),
       timestamp: new Date().toISOString(),
@@ -223,7 +241,7 @@ async function startServer() {
   });
 
   const seedDemoPortfolioForUser = async (userId: string) => {
-    if (!supabaseAdmin) return;
+    if (!neonAdminDb) return;
     await ensureAssetsSeeded();
 
     const nowIso = new Date().toISOString();
@@ -276,9 +294,9 @@ async function startServer() {
       },
     ].map(({ current_price_fix: _ignore, ...rest }) => rest);
 
-    await supabaseAdmin.from('portfolio_holdings').upsert(demoHoldings, { onConflict: 'user_id,asset_id' });
+    await neonAdminDb.from('portfolio_holdings').upsert(demoHoldings, { onConflict: 'user_id,asset_id' });
 
-    await supabaseAdmin.from('transactions').insert([
+    await neonAdminDb.from('transactions').insert([
       {
         user_id: userId,
         type: 'deposit',
@@ -308,7 +326,7 @@ async function startServer() {
 
     const startDate = new Date(Date.now() - 86400000 * 2).toISOString();
     const maturityDate = new Date(Date.now() + 86400000 * 5).toISOString();
-    await supabaseAdmin.from('managed_contracts').insert({
+    await neonAdminDb.from('managed_contracts').insert({
       user_id: userId,
       program_type: 'index_fund',
       plan_title: 'Personal Account — Tier 2',
@@ -355,13 +373,13 @@ async function startServer() {
     let resolvedProfile = req.profile;
 
     // If no admin exists yet in public.profiles and service role is available, bootstrap this first user as admin
-    if (supabaseAdmin && resolvedProfile.role !== 'admin') {
-      const { count } = await supabaseAdmin
+    if (neonAdminDb && resolvedProfile.role !== 'admin') {
+      const { count } = await neonAdminDb
         .from('profiles')
         .select('id', { count: 'exact', head: true })
         .eq('role', 'admin');
       if ((count ?? 0) === 0) {
-        const { data: promoted } = await supabaseAdmin
+        const { data: promoted } = await neonAdminDb
           .from('profiles')
           .update({
             role: 'admin',
@@ -382,7 +400,7 @@ async function startServer() {
   });
 
   app.get('/api/assets', async (_req: Request, res: Response) => {
-    const reader = supabaseAdmin;
+    const reader = neonAdminDb;
     if (!reader) {
       res.json({ assets: INITIAL_ASSETS, source: 'local_fixtures' });
       return;
@@ -439,8 +457,8 @@ async function startServer() {
       return;
     }
 
-    if (req.isServiceRole && supabaseAdmin) {
-      await supabaseAdmin.from('audit_logs').insert({
+    if (req.isServiceRole && neonAdminDb) {
+      await neonAdminDb.from('audit_logs').insert({
         actor_user_id: req.profile.id,
         actor_email: req.profile.email,
         action: 'ADVISORY_INQUIRY',
@@ -461,7 +479,7 @@ async function startServer() {
   };
 
   app.get('/api/admin/data', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    const db = req.db || supabaseAdmin;
+    const db = req.db || neonAdminDb;
     if (!db) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -521,7 +539,7 @@ async function startServer() {
   });
 
   app.get('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    const db = req.db || supabaseAdmin;
+    const db = req.db || neonAdminDb;
     if (!db) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -621,7 +639,7 @@ async function startServer() {
       updatePayload.created_at = parsedDate;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcProfile, error: rpcErr } = await req.db.rpc('admin_update_profile', {
         p_target_user_id: userId,
         p_full_name: (updatePayload.full_name as string | undefined) ?? null,
@@ -641,7 +659,7 @@ async function startServer() {
         res.status(503).json({
           error:
             rpcErr?.message ||
-            'Set SUPABASE_SERVICE_ROLE_KEY in server secrets OR run the latest supabase/schema.sql in Supabase SQL Editor to enable admin account editing.',
+            'Set Neon administrator database operation failed.',
         });
         return;
       }
@@ -649,7 +667,7 @@ async function startServer() {
       return;
     }
 
-    const { data: updated, error } = await supabaseAdmin
+    const { data: updated, error } = await neonAdminDb
       .from('profiles')
       .update(updatePayload)
       .eq('id', userId)
@@ -661,7 +679,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_USER_ACCOUNT_EDIT',
@@ -672,10 +690,10 @@ async function startServer() {
   });
 
   app.post('/api/admin/users', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    if (!supabaseAdmin || !req.profile) {
+    if (!neonAdminDb || !req.profile) {
       res.status(503).json({
         error:
-          'Creating new login accounts directly from Admin requires SUPABASE_SERVICE_ROLE_KEY in server secrets. Investors can register via Sign Up and then be edited here.',
+          'Unable to provision a Neon-backed account. Investors can also register through Sign Up.',
       });
       return;
     }
@@ -705,7 +723,7 @@ async function startServer() {
       return;
     }
 
-    const { data: profile, error: profErr } = await supabaseAdmin
+    const { data: profile, error: profErr } = await neonAdminDb
       .from('profiles')
       .upsert(
         {
@@ -734,7 +752,7 @@ async function startServer() {
       await seedDemoPortfolioForUser(created.user.id);
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_USER_CREATED',
@@ -747,9 +765,9 @@ async function startServer() {
   });
 
   app.post('/api/admin/users/:userId/password', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    if (!supabaseAdmin || !req.profile) {
+    if (!neonAdminDb || !req.profile) {
       res.status(503).json({
-        error: 'Resetting investor passwords from Admin requires SUPABASE_SERVICE_ROLE_KEY in your .env file.',
+        error: 'Unable to reset this Neon-backed account password.',
       });
       return;
     }
@@ -767,7 +785,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_PASSWORD_RESET',
@@ -778,9 +796,9 @@ async function startServer() {
   });
 
   app.delete('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
-    if (!supabaseAdmin || !req.profile) {
+    if (!neonAdminDb || !req.profile) {
       res.status(503).json({
-        error: 'Deleting investor accounts from Admin requires SUPABASE_SERVICE_ROLE_KEY in your .env file.',
+        error: 'Unable to delete this Neon-backed account.',
       });
       return;
     }
@@ -801,7 +819,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_USER_DELETED',
@@ -826,7 +844,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcProfile, error: rpcErr } = await req.db.rpc('admin_update_kyc', {
         p_target_user_id: targetUserId,
         p_status: status,
@@ -839,7 +857,7 @@ async function startServer() {
       return;
     }
 
-    const { data: updated, error } = await supabaseAdmin
+    const { data: updated, error } = await neonAdminDb
       .from('profiles')
       .update({ kyc_status: status, updated_at: new Date().toISOString() })
       .eq('id', targetUserId)
@@ -851,14 +869,14 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('notifications').insert({
+    await neonAdminDb.from('notifications').insert({
       user_id: targetUserId,
       title: 'KYC Compliance Decision',
       message: `Your investor KYC verification status has been updated to: ${status.toUpperCase()}.`,
       type: 'kyc',
     });
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'KYC_STATUS_DECISION',
@@ -882,7 +900,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcAsset, error: rpcErr } = await req.db.rpc('admin_revalue_asset', {
         p_asset_id: assetId,
         p_new_price: newPrice,
@@ -897,7 +915,7 @@ async function startServer() {
 
     await ensureAssetsSeeded();
 
-    const { data: existing, error: fetchErr } = await supabaseAdmin
+    const { data: existing, error: fetchErr } = await neonAdminDb
       .from('assets')
       .select('*')
       .eq('id', assetId)
@@ -914,7 +932,7 @@ async function startServer() {
     const existingHistory = Array.isArray(existing.historical_data) ? existing.historical_data : [];
     const updatedHistory = [...existingHistory, { date: 'Updated', price: newPrice }];
 
-    const { data: updatedAsset, error: updErr } = await supabaseAdmin
+    const { data: updatedAsset, error: updErr } = await neonAdminDb
       .from('assets')
       .update({
         price: newPrice,
@@ -933,7 +951,7 @@ async function startServer() {
     }
 
     // Revalue matching investor holdings
-    const { data: holdings } = await supabaseAdmin
+    const { data: holdings } = await neonAdminDb
       .from('portfolio_holdings')
       .select('*')
       .eq('asset_id', assetId);
@@ -946,7 +964,7 @@ async function startServer() {
         const pnl = Number((currentValue - totalInvested).toFixed(2));
         const pnlPercent = totalInvested > 0 ? Number(((pnl / totalInvested) * 100).toFixed(4)) : 0;
 
-        await supabaseAdmin
+        await neonAdminDb
           .from('portfolio_holdings')
           .update({
             current_price: newPrice,
@@ -959,7 +977,7 @@ async function startServer() {
       }
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ASSET_PRICE_UPDATE',
@@ -983,7 +1001,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcTx, error: rpcErr } = await req.db.rpc('admin_authorize_transaction', {
         p_tx_id: txId,
         p_decision: status,
@@ -996,7 +1014,7 @@ async function startServer() {
       return;
     }
 
-    const { data: existingTx, error: fetchTxErr } = await supabaseAdmin
+    const { data: existingTx, error: fetchTxErr } = await neonAdminDb
       .from('transactions')
       .select('*')
       .eq('id', txId)
@@ -1013,7 +1031,7 @@ async function startServer() {
     }
 
     const txAmount = Number(existingTx.amount || 0);
-    const { data: ownerProfile, error: ownerErr } = await supabaseAdmin
+    const { data: ownerProfile, error: ownerErr } = await neonAdminDb
       .from('profiles')
       .select('*')
       .eq('id', existingTx.user_id)
@@ -1041,7 +1059,7 @@ async function startServer() {
         : `${existingNotes || 'Settlement request'} — Declined by administrator.`;
 
     // Atomic conditional update ensures only one concurrent approval can ever transition 'pending'
-    const { data: updatedTx, error: updTxErr } = await supabaseAdmin
+    const { data: updatedTx, error: updTxErr } = await neonAdminDb
       .from('transactions')
       .update({ status, notes: settledNote })
       .eq('id', txId)
@@ -1057,7 +1075,7 @@ async function startServer() {
     let updatedProfile = ownerProfile;
     if (status === 'completed') {
       const nextCash = Number((isCredit ? currentCash + txAmount : currentCash - txAmount).toFixed(2));
-      const { data: profData, error: profErr } = await supabaseAdmin
+      const { data: profData, error: profErr } = await neonAdminDb
         .from('profiles')
         .update({ available_cash: nextCash, updated_at: new Date().toISOString() })
         .eq('id', ownerProfile.id)
@@ -1070,7 +1088,7 @@ async function startServer() {
       updatedProfile = profData;
     }
 
-    await supabaseAdmin.from('notifications').insert({
+    await neonAdminDb.from('notifications').insert({
       user_id: ownerProfile.id,
       title:
         status === 'completed'
@@ -1085,7 +1103,7 @@ async function startServer() {
       type: 'transaction',
     });
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: status === 'completed' ? 'ADMIN_TX_AUTHORIZED' : 'ADMIN_TX_REJECTED',
@@ -1129,7 +1147,7 @@ async function startServer() {
         : null;
     const createdAt = parseValidIsoDate(body.timestamp) || new Date().toISOString();
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcTx, error: rpcErr } = await req.db.rpc('admin_create_transaction', {
         p_target_user_id: userId,
         p_type: type,
@@ -1150,7 +1168,7 @@ async function startServer() {
         res.status(503).json({
           error:
             rpcErr?.message ||
-            'Set SUPABASE_SERVICE_ROLE_KEY in server secrets OR run the latest supabase/schema.sql in Supabase SQL Editor.',
+            'Neon administrator database operation failed.',
         });
         return;
       }
@@ -1158,7 +1176,7 @@ async function startServer() {
       return;
     }
 
-    const { data: txData, error } = await supabaseAdmin
+    const { data: txData, error } = await neonAdminDb
       .from('transactions')
       .insert({
         user_id: userId,
@@ -1184,7 +1202,7 @@ async function startServer() {
     }
 
     if (body.applyToBalance === true && status === 'completed') {
-      const { data: targetProfile } = await supabaseAdmin
+      const { data: targetProfile } = await neonAdminDb
         .from('profiles')
         .select('available_cash')
         .eq('id', userId)
@@ -1193,14 +1211,14 @@ async function startServer() {
         const currentCash = Number(targetProfile.available_cash || 0);
         const delta = type === 'deposit' || type === 'dividend' || type === 'investment_sell' ? amount : -amount;
         const nextCash = Math.max(0, Number((currentCash + delta).toFixed(2)));
-        await supabaseAdmin
+        await neonAdminDb
           .from('profiles')
           .update({ available_cash: nextCash, updated_at: new Date().toISOString() })
           .eq('id', userId);
       }
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_TX_CREATED',
@@ -1275,7 +1293,7 @@ async function startServer() {
       updatePayload.created_at = parsedDate;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcTx, error: rpcErr } = await req.db.rpc('admin_update_transaction', {
         p_tx_id: txId,
         p_type: (updatePayload.type as string | undefined) ?? null,
@@ -1299,7 +1317,7 @@ async function startServer() {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await neonAdminDb
       .from('transactions')
       .update(updatePayload)
       .eq('id', txId)
@@ -1311,7 +1329,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_TX_EDITED',
@@ -1333,7 +1351,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { error: rpcErr } = await req.db.rpc('admin_delete_transaction', { p_tx_id: txId });
       if (rpcErr) {
         res.status(503).json({ error: rpcErr.message });
@@ -1343,13 +1361,13 @@ async function startServer() {
       return;
     }
 
-    const { error } = await supabaseAdmin.from('transactions').delete().eq('id', txId);
+    const { error } = await neonAdminDb.from('transactions').delete().eq('id', txId);
     if (error) {
       res.status(500).json({ error: error.message });
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_TX_DELETED',
@@ -1423,7 +1441,7 @@ async function startServer() {
     const unrealizedPnlPercent = totalInvested > 0 ? Number(((unrealizedPnl / totalInvested) * 100).toFixed(4)) : 0;
     const lastUpdated = parseValidIsoDate(body.lastUpdated) || new Date().toISOString();
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcHolding, error: rpcErr } = await req.db.rpc('admin_upsert_holding', {
         p_target_user_id: userId,
         p_asset_id: assetId,
@@ -1438,7 +1456,7 @@ async function startServer() {
         const msg = rpcErr?.message || 'Unable to save portfolio holding.';
         res.status(503).json({
           error: msg.includes('Asset not found')
-            ? 'Asset catalog table in Supabase is not seeded yet. Set SUPABASE_SERVICE_ROLE_KEY in server secrets so the asset catalog auto-seeds.'
+            ? 'Asset catalog table in Neon is not seeded yet. Set NEON_SERVICE_ROLE_KEY in server secrets so the asset catalog auto-seeds.'
             : msg,
         });
         return;
@@ -1447,7 +1465,7 @@ async function startServer() {
       return;
     }
 
-    const { data: holding, error } = await supabaseAdmin
+    const { data: holding, error } = await neonAdminDb
       .from('portfolio_holdings')
       .upsert(
         {
@@ -1475,7 +1493,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_HOLDING_UPSERT',
@@ -1541,7 +1559,7 @@ async function startServer() {
     const unrealizedPnlPercent = totalInvested > 0 ? Number(((unrealizedPnl / totalInvested) * 100).toFixed(4)) : 0;
     const lastUpdated = parseValidIsoDate(body.lastUpdated) || new Date().toISOString();
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcHolding, error: rpcErr } = await req.db.rpc('admin_update_holding', {
         p_holding_id: holdingId,
         p_units: units,
@@ -1559,7 +1577,7 @@ async function startServer() {
       return;
     }
 
-    const { data: updated, error } = await supabaseAdmin
+    const { data: updated, error } = await neonAdminDb
       .from('portfolio_holdings')
       .update({
         units,
@@ -1580,7 +1598,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_HOLDING_EDIT',
@@ -1602,7 +1620,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { error: rpcErr } = await req.db.rpc('admin_delete_holding', { p_holding_id: holdingId });
       if (rpcErr) {
         res.status(503).json({ error: rpcErr.message });
@@ -1612,13 +1630,13 @@ async function startServer() {
       return;
     }
 
-    const { error } = await supabaseAdmin.from('portfolio_holdings').delete().eq('id', holdingId);
+    const { error } = await neonAdminDb.from('portfolio_holdings').delete().eq('id', holdingId);
     if (error) {
       res.status(500).json({ error: error.message });
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_HOLDING_DELETE',
@@ -1678,7 +1696,7 @@ async function startServer() {
         ? body.referenceCode.trim()
         : `IDX-${Date.now().toString().slice(-6)}-${accountPlanType.toUpperCase()}`;
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcContract, error: rpcErr } = await req.db.rpc('admin_create_contract', {
         p_target_user_id: userId,
         p_account_plan_type: accountPlanType,
@@ -1702,7 +1720,7 @@ async function startServer() {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await neonAdminDb
       .from('managed_contracts')
       .insert({
         user_id: userId,
@@ -1729,7 +1747,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_CONTRACT_CREATED',
@@ -1827,7 +1845,7 @@ async function startServer() {
       updatePayload.reference_code = body.referenceCode.trim();
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcContract, error: rpcErr } = await req.db.rpc('admin_update_contract', {
         p_contract_id: contractId,
         p_account_plan_type: (updatePayload.account_plan_type as string | undefined) ?? null,
@@ -1851,7 +1869,7 @@ async function startServer() {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await neonAdminDb
       .from('managed_contracts')
       .update(updatePayload)
       .eq('id', contractId)
@@ -1863,7 +1881,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_CONTRACT_EDITED',
@@ -1885,7 +1903,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { error: rpcErr } = await req.db.rpc('admin_delete_contract', { p_contract_id: contractId });
       if (rpcErr) {
         res.status(503).json({ error: rpcErr.message });
@@ -1895,13 +1913,13 @@ async function startServer() {
       return;
     }
 
-    const { error } = await supabaseAdmin.from('managed_contracts').delete().eq('id', contractId);
+    const { error } = await neonAdminDb.from('managed_contracts').delete().eq('id', contractId);
     if (error) {
       res.status(500).json({ error: error.message });
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_CONTRACT_DELETED',
@@ -1928,7 +1946,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcNotif, error: rpcErr } = await req.db.rpc('admin_send_notification', {
         p_target_user_id: userId,
         p_title: title,
@@ -1943,7 +1961,7 @@ async function startServer() {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await neonAdminDb
       .from('notifications')
       .insert({
         user_id: userId,
@@ -1959,7 +1977,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ADMIN_NOTIFICATION_SENT',
@@ -1985,7 +2003,7 @@ async function startServer() {
       return;
     }
 
-    if (!req.isServiceRole || !supabaseAdmin) {
+    if (!req.isServiceRole || !neonAdminDb) {
       const { data: rpcAnc, error: rpcErr } = await req.db.rpc('admin_create_announcement', {
         p_title: title,
         p_content: content,
@@ -2000,7 +2018,7 @@ async function startServer() {
       return;
     }
 
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await neonAdminDb
       .from('announcements')
       .insert({ title, content, category, priority })
       .select()
@@ -2011,7 +2029,7 @@ async function startServer() {
       return;
     }
 
-    await supabaseAdmin.from('audit_logs').insert({
+    await neonAdminDb.from('audit_logs').insert({
       actor_user_id: req.profile.id,
       actor_email: req.profile.email,
       action: 'ANNOUNCEMENT_PUBLISHED',
@@ -2083,7 +2101,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Kronberg Capital server listening on http://0.0.0.0:${PORT}`);
-    if (isSupabaseAdminConfigured) {
+    if (isNeonConfiguredServer) {
       void ensureAssetsSeeded();
     }
   });

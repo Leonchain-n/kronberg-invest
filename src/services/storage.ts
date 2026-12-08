@@ -10,7 +10,7 @@ import {
   IndexFundAccountType,
 } from '../types';
 import { INITIAL_ASSETS } from './marketData';
-import { supabase, isSupabaseConfigured, getAccessToken } from '../lib/supabase';
+import { supabase, isSupabaseConfigured, getAccessToken } from '../lib/neon-client';
 
 const USERS_KEY = 'aureus_users_v2';
 const CURRENT_USER_KEY = 'aureus_current_user_v2';
@@ -256,7 +256,7 @@ const DEFAULT_AUDIT: AuditLogItem[] = [
 ];
 
 // ============================================================================
-// SNAKE_CASE <-> CAMELCASE MAPPERS FOR SUPABASE POSTGRESQL ROWS
+// SNAKE_CASE <-> CAMELCASE MAPPERS FOR NEON POSTGRESQL ROWS
 // ============================================================================
 export function mapProfileRowToUser(row: Record<string, unknown>): User {
   return {
@@ -392,14 +392,14 @@ function mapAuditRow(row: Record<string, unknown>): AuditLogItem {
     id: String(row.id),
     actorEmail: String(row.actor_email),
     action: String(row.action),
-    ipAddress: String(row.ip_address || 'Supabase RPC'),
+    ipAddress: String(row.ip_address || 'Neon Postgres'),
     details: String(row.details),
     timestamp: String(row.created_at || new Date().toISOString()),
   };
 }
 
 // ============================================================================
-// LOCAL PREVIEW HELPERS (Fallback when Supabase Env Vars are not configured)
+// LOCAL PREVIEW HELPERS (Fallback when Neon settings are not configured)
 // ============================================================================
 export const storage = {
   // Synchronous local helpers preserved for initial state hydration & Local Preview Mode
@@ -711,7 +711,7 @@ export const storage = {
   },
 
   // ==========================================================================
-  // ASYNC SUPABASE OPERATIONS (Automatic Fallback to Local Mode if Unconfigured)
+  // ASYNC NEON DATABASE OPERATIONS (Automatic Fallback to Local Mode if Unconfigured)
   // ==========================================================================
   async fetchAssets(): Promise<AssetOpportunity[]> {
     if (!isSupabaseConfigured || !supabase) {
@@ -980,7 +980,7 @@ export const storage = {
       return { success: true, user: updatedUser, transaction: tx };
     }
 
-    // Ensure catalog is seeded in Supabase before running atomic RPC
+    // Ensure catalog is seeded in Neon before running the atomic database function
     await fetch('/api/assets').catch(() => null);
 
     const { data: txData, error } = await supabase.rpc('execute_asset_order', {
@@ -1105,9 +1105,6 @@ export const storage = {
     }
 
     const token = await getAccessToken();
-    if (!token) {
-      return { success: false, error: 'Session expired. Please sign in again.' };
-    }
 
     const res = await fetch('/api/support/advisory', {
       method: 'POST',
@@ -1151,9 +1148,6 @@ export const storage = {
     }
 
     const token = await getAccessToken();
-    if (!token) {
-      throw new Error('Authentication required for governance console.');
-    }
 
     const res = await fetch('/api/admin/data', {
       headers: { Authorization: `Bearer ${token}` },
@@ -1181,12 +1175,12 @@ export const storage = {
         managedContracts: (payload.managedContracts || []).map(mapContractRow),
         warning:
           payload.serviceRoleConfigured === false
-            ? 'Connected via Authenticated Supabase RLS/RPC mode. All balance edits, ROI credits, deposit/withdrawal authorizations, history & date changes, holdings, and contracts are active. (Add SUPABASE_SERVICE_ROLE_KEY in .env to also create/delete accounts or reset passwords from Admin.)'
+            ? 'Connected to Neon PostgreSQL with authenticated access controls.'
             : undefined,
       };
     }
 
-    // Fallback: direct RLS-authenticated Supabase queries (permitted when profiles.role = 'admin')
+    // Fallback: Neon-backed query API for approved administrator sessions.
     const [profilesRes, assetsRes, txRes, ancRes, auditRes, holdingsRes, contractsRes] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at', { ascending: false }),
       supabase.from('assets').select('*').order('id', { ascending: true }),

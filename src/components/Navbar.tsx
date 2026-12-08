@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useTranslation, languageNames } from '../services/i18n';
 import { auth } from '../services/auth';
-import { isNeonConfigured as isSupabaseConfigured } from '../lib/auth-client';
+import { isNeonConfigured } from '../lib/auth-client';
 import { SupportedLanguage, User } from '../types';
 
 interface NavbarProps {
@@ -288,7 +288,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
 
                   {/* Switch Role Simulator (Local Preview Mode only) */}
-                  {!isSupabaseConfigured && (
+                  {!isNeonConfigured && (
                     <div className="px-4 py-2 border-t border-[#C9C1B1]/60 dark:border-[#FFB162]/15 bg-[#E5DFD3] dark:bg-[#141D26]/60">
                       <p className="text-[10px] uppercase tracking-wider text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80 font-semibold mb-1.5">
                         Switch Demo Role

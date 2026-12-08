@@ -17,19 +17,19 @@ import { User, AssetOpportunity } from './types';
 import { storage } from './services/storage';
 import { auth } from './services/auth';
 import { INITIAL_ASSETS } from './services/marketData';
-import { isNeonConfigured as isSupabaseConfigured } from './lib/auth-client';
+import { isNeonConfigured } from './lib/auth-client';
 
 const THEME_STORAGE_KEY = 'kronberg_theme_preference';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
-    isSupabaseConfigured ? null : auth.getCurrentUser()
+    isNeonConfigured ? null : auth.getCurrentUser()
   );
   const [currentView, setCurrentView] = useState<
     'home' | 'categories' | 'markets' | 'dashboard' | 'admin' | 'tools' | 'news' | 'managed'
   >('home');
   const [assets, setAssets] = useState<AssetOpportunity[]>(() =>
-    isSupabaseConfigured ? INITIAL_ASSETS : storage.getAssets()
+    isNeonConfigured ? INITIAL_ASSETS : storage.getAssets()
   );
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     try {
@@ -56,13 +56,13 @@ export default function App() {
     setAssets(latest);
   }, []);
 
-  // Hydrate Supabase session & asset catalog on mount + subscribe to auth state changes
+  // Hydrate Neon session & asset catalog on mount + subscribe to auth state changes
   useEffect(() => {
     let active = true;
 
     void refreshAssets();
 
-    if (isSupabaseConfigured) {
+    if (isNeonConfigured) {
       void auth.getCurrentSessionUser().then((user) => {
         if (active && user) {
           setCurrentUser(user);
@@ -73,7 +73,7 @@ export default function App() {
         (user) => {
           if (active) {
             setCurrentUser(user);
-            // Supabase confirmation links return to the app with a verified session.
+            // Neon confirmation links return to the app with a verified session.
             // Close the pending signup modal when that session is established.
             setAuthModalConfig((current) =>
               current.isOpen ? { ...current, isOpen: false } : current
@@ -168,7 +168,7 @@ export default function App() {
         onNavigate={(view) => {
           setCurrentView(view);
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          if ((view === 'dashboard' || view === 'admin') && isSupabaseConfigured) {
+          if ((view === 'dashboard' || view === 'admin') && isNeonConfigured) {
             void auth.getCurrentSessionUser().then((fresh) => {
               if (fresh) setCurrentUser(fresh);
             });

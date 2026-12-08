@@ -16,7 +16,7 @@ import {
 import { auth, RegisterInput } from '../services/auth';
 import { User } from '../types';
 import { useTranslation } from '../services/i18n';
-import { isNeonConfigured as isSupabaseConfigured } from '../lib/auth-client';
+import { isNeonConfigured } from '../lib/auth-client';
 
 interface AuthModalProps {
   initialTab?: 'login' | 'register' | 'resetPassword';
@@ -30,11 +30,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
 }) => {
   const { tr, t } = useTranslation();
-  const [tab, setTab] = useState<'login' | 'register' | 'forgot' | 'verifyEmail' | 'resetPassword'>(initialTab);
+  const [tab, setTab] = useState<'login' | 'register' | 'forgot' | 'verifyEmail' | 'verifyMfa' | 'resetPassword'>(initialTab);
 
   // Login form state
-  const [loginEmail, setLoginEmail] = useState<string>(isSupabaseConfigured ? '' : 'investor@kronbergcapital.com');
-  const [loginPassword, setLoginPassword] = useState<string>(isSupabaseConfigured ? '' : 'VaultAccess2026!');
+  const [loginEmail, setLoginEmail] = useState<string>(isNeonConfigured ? '' : 'investor@kronbergcapital.com');
+  const [loginPassword, setLoginPassword] = useState<string>(isNeonConfigured ? '' : 'VaultAccess2026!');
   const [showLoginPassword, setShowLoginPassword] = useState<boolean>(false);
 
   // Register form state
@@ -80,8 +80,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await auth.login(loginEmail, loginPassword);
       if (!res.success || !res.user) {
+        if (res.error === 'MFA_REQUIRED') {
+          setTab('verifyMfa');
+          setEnteredCode('');
+          return;
+        }
         let message = res.error || 'Authentication failure.';
-        if (isSupabaseConfigured && message.toLowerCase().includes('invalid login credentials')) {
+        if (isNeonConfigured && message.toLowerCase().includes('invalid login credentials')) {
           message =
             'Invalid email or password. Check your credentials or use account recovery.';
         }
@@ -94,6 +99,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleVerifyMfa = async (e: React.FormEvent) => {
+    e.preventDefault(); setError(null); setIsLoading(true);
+    try {
+      const res = await auth.verifyLoginTotp(enteredCode);
+      if (!res.success || !res.user) { setError(res.error || 'Authenticator code was not accepted.'); return; }
+      onSuccess(res.user); onClose();
+    } finally { setIsLoading(false); }
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
@@ -240,6 +254,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {tab === 'register' && tr('Open Investor Account')}
             {tab === 'forgot' && tr('Account Recovery')}
             {tab === 'verifyEmail' && tr('Verify Email Address')}
+            {tab === 'verifyMfa' && tr('Authenticator Verification')}
             {tab === 'resetPassword' && tr('Set New Password')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-[#C9C1B1]">
@@ -247,18 +262,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </p>
         </div>
 
-        {/* Local Setup Hint & Quick Preview Switcher (Shown only when Supabase env vars are not yet set) */}
-        {!isSupabaseConfigured && (tab === 'login' || tab === 'register') && (
+        {/* Local Setup Hint & Quick Preview Switcher (Shown only when Neon env vars are not yet set) */}
+        {!isNeonConfigured && (tab === 'login' || tab === 'register') && (
           <div className="p-3.5 mb-6 rounded-xl bg-[#E5DFD3] dark:bg-[#1B2632] border border-[#C9C1B1]/75 dark:border-[#FFB162]/25 space-y-2.5">
             <div className="flex items-center justify-between text-[11px] text-[#2C3B4D] dark:text-[#C9C1B1]">
               <span className="flex items-center gap-1 font-medium">
                 <Sparkles className="w-3.5 h-3.5 text-[#A35139] dark:text-[#FFB162]" />
-                {tr('Browser Preview Mode (Supabase Not Connected)')}
+                {tr('Browser Preview Mode (Neon Not Connected)')}
               </span>
               <span className="text-[10px] uppercase font-mono text-[#A35139] dark:text-[#FFB162]">Local</span>
             </div>
             <p className="text-[11px] text-[#2C3B4D]/85 dark:text-[#C9C1B1]/85 leading-relaxed">
-              Run <code className="font-mono font-semibold text-[#A35139] dark:text-[#FFB162]">npm run setup</code> to connect Supabase, then run <code className="font-mono">supabase/schema.sql</code> once in the Supabase SQL Editor. Get the URL and publishable key from the project’s Connect dialog. See <code className="font-mono">README.md</code> for the quick setup.
+              Run <code className="font-mono font-semibold text-[#A35139] dark:text-[#FFB162]">npm run setup</code> to connect Neon, then run <code className="font-mono">Neon/schema.sql</code> once in the Neon SQL Editor. Get the URL and publishable key from the project’s Connect dialog. See <code className="font-mono">README.md</code> for the quick setup.
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -574,6 +589,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Resend Verification Email</span>
               </button>
+          </form>
+        )}
+
+        {tab === 'verifyMfa' && (
+          <form onSubmit={handleVerifyMfa} className="space-y-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-[#FFB162]/20 border border-[#FFB162]/40 flex items-center justify-center mx-auto text-[#A35139] dark:text-[#FFB162]"><KeyRound className="w-6 h-6" /></div>
+            <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">Enter the 6-digit code from your authenticator app.</p>
+            <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={enteredCode} onChange={(e) => setEnteredCode(e.target.value)} placeholder="6-digit authenticator code" className="w-full px-3 py-2.5 rounded-xl bg-[#EEE9DF] dark:bg-[#141D26] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-center font-mono text-lg tracking-widest text-[#1B2632] dark:text-[#EEE9DF]" />
+            <button type="submit" disabled={isLoading} className="w-full py-3 rounded-xl text-xs font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] shadow-md disabled:opacity-50">{isLoading ? 'Verifying…' : 'Verify & Sign In'}</button>
           </form>
         )}
 

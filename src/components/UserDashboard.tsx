@@ -46,7 +46,7 @@ import {
 } from '../types';
 import { storage } from '../services/storage';
 import { auth, TotpEnrollmentResult } from '../services/auth';
-import { isNeonConfigured as isSupabaseConfigured } from '../lib/auth-client';
+import { isNeonConfigured } from '../lib/auth-client';
 import { useTranslation } from '../services/i18n';
 import {
   INDEX_FUND_ACCOUNT_META,
@@ -390,10 +390,10 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     }
   };
 
-  // Handle 2FA Toggle / Supabase TOTP MFA Enrollment
+  // Handle 2FA Toggle / Neon TOTP MFA Enrollment
   const handleToggle2FA = async () => {
     setActionError(null);
-    if (!isSupabaseConfigured) {
+    if (!isNeonConfigured) {
       const updated = await auth.toggleTwoFactor();
       if (updated) onUserUpdate(updated);
       return;
@@ -402,11 +402,15 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     setMfaBusy(true);
     try {
       if (user.twoFactorEnabled) {
-        const updated = await auth.disableTotpMfa();
+        const password = window.prompt('Enter your account password to disable authenticator protection.');
+        if (!password) return;
+        const updated = await auth.disableTotpMfa(password);
         if (updated) onUserUpdate(updated);
         setMfaEnrollment(null);
       } else {
-        const enrolled = await auth.enrollTotpMfa();
+        const password = window.prompt('Enter your account password to enable authenticator protection.');
+        if (!password) return;
+        const enrolled = await auth.enrollTotpMfa(password);
         setMfaEnrollment(enrolled);
         setMfaCode('');
       }
@@ -2414,7 +2418,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                   </p>
                   <div className="flex flex-col sm:flex-row items-center gap-4">
                     <div className="p-2 bg-white rounded-xl border border-[#1B2632]/15 shrink-0">
-                      <img src={mfaEnrollment.qrCode} alt="Supabase TOTP QR Code" className="w-32 h-32" />
+                      <img src={mfaEnrollment.qrCode} alt="Neon-backed authenticator QR code" className="w-32 h-32" />
                     </div>
                     <div className="flex-1 space-y-3 w-full">
                       <div>

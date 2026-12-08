@@ -1,6 +1,7 @@
 import { User, KycStatus } from '../types';
 import { storage, mapProfileRowToUser } from './storage';
 import { authClient, isNeonConfigured } from '../lib/auth-client';
+import QRCode from 'qrcode';
 
 export interface RegisterInput { fullName: string; email: string; phone: string; country: string; password: string; confirmPassword: string; referralCode?: string; agreeTerms: boolean }
 export interface AuthState { user: User | null; isAuthenticated: boolean; isAdmin: boolean }
@@ -44,6 +45,7 @@ export const auth = {
     const normalized = email.trim().toLowerCase();
     if (!isNeonConfigured) { const found = storage.getUsers().find((u) => u.email.toLowerCase() === normalized); if (!found || password.length < 6) return { success: false, error: 'Invalid credentials.' }; storage.setCurrentUser(found); return { success: true, user: found }; }
     const result: any = await authClient.signIn.email({ email: normalized, password });
+    if (result.data?.twoFactorRedirect) return { success: false, error: 'MFA_REQUIRED' };
     if (result.error) return { success: false, error: errorMessage(result) };
     const user = await profileForSession();
     window.dispatchEvent(new CustomEvent('kronberg:auth-changed'));
@@ -80,6 +82,13 @@ export const auth = {
     window.dispatchEvent(new CustomEvent('kronberg:auth-changed'));
     return user ? { success: true, user } : { success: false, error: 'Email verified. Please sign in to continue.' };
   },
+  async verifyLoginTotp(code: string): Promise<LoginResult> {
+    const result: any = await authClient.twoFactor.verifyTotp({ code: code.trim(), trustDevice: true });
+    if (result.error) return { success: false, error: errorMessage(result) };
+    const user = await profileForSession();
+    window.dispatchEvent(new CustomEvent('kronberg:auth-changed'));
+    return user ? { success: true, user } : { success: false, error: 'Unable to load investor profile.' };
+  },
   async sendPasswordReset(email: string) {
     const result: any = await authClient.requestPasswordReset({ email: email.trim().toLowerCase(), redirectTo: `${window.location.origin}/` });
     return result.error ? { success: false, error: errorMessage(result) } : { success: true };
@@ -94,9 +103,26 @@ export const auth = {
   async submitKyc(documentType: string, documentNumber: string) { const payload = await postJson('/api/account/kyc', { documentType, documentNumber }); return payload.profile ? mapProfileRowToUser(payload.profile) : null; },
   async updateKycStatus(userId: string, status: KycStatus) { const payload = await postJson('/api/admin/kyc', { userId, status }); return payload.profile ? mapProfileRowToUser(payload.profile) : null; },
   async listVerifiedTotpFactors() { return []; },
-  async enrollTotpMfa(): Promise<TotpEnrollmentResult> { const user: any = await profileForSession(); if (!user) throw new Error('Sign in to configure two-factor authentication.'); throw new Error('Enter your account password to enable authenticator setup.'); },
-  async verifyTotpMfa(_factorId: string, _code: string) { return profileForSession(); },
-  async disableTotpMfa() { const user: any = await profileForSession(); if (!user) return null; const response: any = await (authClient as any).twoFactor.disable({ password: '' }); if (response.error) throw new Error(errorMessage(response)); return profileForSession(); },
+  async enrollTotpMfa(password: string): Promise<TotpEnrollmentResult> {
+    const result: any = await authClient.twoFactor.enable({ password, method: 'totp', issuer: 'Kronberg Capital Group' });
+    if (result.error || !result.data?.totpURI) throw new Error(errorMessage(result));
+    const secret = new URL(result.data.totpURI).searchParams.get('secret') || '';
+    return { factorId: 'neon-totp', qrCode: await QRCode.toDataURL(result.data.totpURI), secret };
+  },
+  async verifyTotpMfa(_factorId: string, code: string) {
+    const result: any = await authClient.twoFactor.verifyTotp({ code: code.trim() });
+    if (result.error) throw new Error(errorMessage(result));
+    const state: any = await postJson('/api/db/rpc', { name: 'set_two_factor_state', args: { p_enabled: true } });
+    if (state.error) throw new Error(errorMessage(state));
+    return profileForSession();
+  },
+  async disableTotpMfa(password: string) {
+    const result: any = await authClient.twoFactor.disable({ password });
+    if (result.error) throw new Error(errorMessage(result));
+    const state: any = await postJson('/api/db/rpc', { name: 'set_two_factor_state', args: { p_enabled: false } });
+    if (state.error) throw new Error(errorMessage(state));
+    return profileForSession();
+  },
   async toggleTwoFactor() { const user = await profileForSession(); return user; },
   async updateProfile(fullName: string, phone: string, country: string) { const payload = await postJson('/api/account/profile', { fullName, phone, country }); return payload.profile ? mapProfileRowToUser(payload.profile) : null; },
 };
