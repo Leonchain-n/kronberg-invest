@@ -40,7 +40,10 @@ class NeonQuery implements PromiseLike<Result> {
     let client: PoolClient | undefined;
     try {
       client = await this.pool.connect(); await client.query('BEGIN');
-      await client.query("select set_config('kronberg.user_id', $1, true)", [this.userId || '']);
+      if (this.userId) {
+        await client.query('SET LOCAL ROLE kronberg_app');
+        await client.query("select set_config('kronberg.user_id', $1, true)", [this.userId]);
+      }
       const table = `public.${ident(this.table)}`; const values: unknown[] = [];
       const where = this.filters.map(([column, value]) => { values.push(value); return `${ident(column)} = $${values.length}`; });
       let sql = ''; let returning = this.head ? '' : ' RETURNING *';

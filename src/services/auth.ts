@@ -95,7 +95,7 @@ export const auth = {
   async updateKycStatus(userId: string, status: KycStatus) { const payload = await postJson('/api/admin/kyc', { userId, status }); return payload.profile ? mapProfileRowToUser(payload.profile) : null; },
   async listVerifiedTotpFactors() { return []; },
   async enrollTotpMfa(): Promise<TotpEnrollmentResult> { const user: any = await profileForSession(); if (!user) throw new Error('Sign in to configure two-factor authentication.'); throw new Error('Enter your account password to enable authenticator setup.'); },
-  async verifyTotpMfa() { return profileForSession(); },
+  async verifyTotpMfa(_factorId: string, _code: string) { return profileForSession(); },
   async disableTotpMfa() { const user: any = await profileForSession(); if (!user) return null; const response: any = await (authClient as any).twoFactor.disable({ password: '' }); if (response.error) throw new Error(errorMessage(response)); return profileForSession(); },
   async toggleTwoFactor() { const user = await profileForSession(); return user; },
   async updateProfile(fullName: string, phone: string, country: string) { const payload = await postJson('/api/account/profile', { fullName, phone, country }); return payload.profile ? mapProfileRowToUser(payload.profile) : null; },

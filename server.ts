@@ -157,12 +157,11 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
 
 async function startServer() {
   const app = express();
-  app.all('/api/auth/*', toNodeHandler(auth));
-  app.use(express.json({ limit: '1mb' }));
-
   app.get('/api/auth/profile', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     res.json({ profile: req.profile });
   });
+  app.all('/api/auth/*', toNodeHandler(auth));
+  app.use(express.json({ limit: '1mb' }));
 
   // --------------------------------------------------------------------------
   // HEALTH & ASSET CATALOG ROUTES
@@ -300,6 +299,25 @@ async function startServer() {
     });
   };
 
+  app.post('/api/account/profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.db || !req.profile) { res.status(401).json({ error: 'Sign in to continue.' }); return; }
+    const body = req.body || {};
+    const { data, error } = await req.db.from('profiles').update({ full_name: String(body.fullName || '').trim(), phone: String(body.phone || '').trim(), country: String(body.country || '').trim(), updated_at: new Date().toISOString() }).eq('id', req.profile.id).select('*').single();
+    if (error || !data) { res.status(400).json({ error: error?.message || 'Unable to update profile.' }); return; }
+    res.json({ profile: data });
+  });
+
+  app.post('/api/account/kyc', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.db || !req.profile) { res.status(401).json({ error: 'Sign in to continue.' }); return; }
+    const body = req.body || {};
+    const doc = String(body.documentNumber || '').trim();
+    const docType = String(body.documentType || '').trim();
+    if (!doc || !docType) { res.status(400).json({ error: 'Document type and number are required.' }); return; }
+    const { data, error } = await req.db.from('profiles').update({ kyc_status: 'pending', kyc_document_type: docType, kyc_document_number: doc, kyc_submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', req.profile.id).select('*').single();
+    if (error || !data) { res.status(400).json({ error: error?.message || 'Unable to submit KYC document.' }); return; }
+    res.json({ profile: data });
+  });
+
   app.post('/api/auth/sync-profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.profile) {
       res.status(403).json({ error: 'Investor profile unavailable.' });
@@ -355,7 +373,7 @@ async function startServer() {
       }
 
       res.json({
-        assets: data.map((row) => mapDbRowToAsset(row as Record<string, unknown>)),
+        assets: data.map((row: Record<string, unknown>) => mapDbRowToAsset(row)),
         source: 'neon',
       });
     } catch {
@@ -463,7 +481,7 @@ async function startServer() {
       profiles: profilesRes.data || [],
       assets:
         rawAssets.length > 0
-          ? rawAssets.map((row) => mapDbRowToAsset(row as Record<string, unknown>))
+          ? rawAssets.map((row: Record<string, unknown>) => mapDbRowToAsset(row))
           : INITIAL_ASSETS,
       transactions: txRes.data || [],
       announcements: ancRes.data || [],
@@ -653,19 +671,9 @@ async function startServer() {
       return;
     }
 
-    const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: {
-        full_name: fullName,
-        phone,
-        country,
-      },
-    });
-
-    if (createErr || !created.user) {
-      res.status(400).json({ error: createErr?.message || 'Unable to create investor account.' });
+    const created = await auth.api.createUser({ body: { email, password, name: fullName, role, data: { phone, country } }, headers: fromNodeHeaders(req.headers) }).catch((error) => ({ error } as any));
+    if (created.error || !created.user) {
+      res.status(400).json({ error: created.error?.message || 'Unable to create investor account.' });
       return;
     }
 
@@ -725,9 +733,9 @@ async function startServer() {
       return;
     }
 
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password: newPassword });
-    if (error) {
-      res.status(400).json({ error: error.message || 'Unable to update user password.' });
+    const changed = await auth.api.setUserPassword({ body: { userId, newPassword }, headers: fromNodeHeaders(req.headers) }).catch((error) => ({ error } as any));
+    if (changed.error) {
+      res.status(400).json({ error: changed.error.message || 'Unable to update user password.' });
       return;
     }
 
@@ -759,9 +767,9 @@ async function startServer() {
       return;
     }
 
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-    if (error) {
-      res.status(400).json({ error: error.message || 'Unable to delete investor account.' });
+    const removed = await auth.api.removeUser({ body: { userId }, headers: fromNodeHeaders(req.headers) }).catch((error) => ({ error } as any));
+    if (removed.error) {
+      res.status(400).json({ error: removed.error.message || 'Unable to delete investor account.' });
       return;
     }
 

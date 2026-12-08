@@ -1,3 +1,4 @@
+import crestImage from '../assets/images/kronberg_crest_emblem_1796172451052.jpg';
 import React, { useState } from 'react';
 import {
   X,
@@ -82,7 +83,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         let message = res.error || 'Authentication failure.';
         if (isSupabaseConfigured && message.toLowerCase().includes('invalid login credentials')) {
           message =
-            'Invalid email or password for Supabase Auth. Register a new account via the Register tab (the first account on a fresh database becomes Executive Admin automatically).';
+            'Invalid email or password. Check your credentials or use account recovery.';
         }
         setError(message);
         return;
@@ -228,7 +229,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="text-center space-y-2 mb-6">
           <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 mx-auto mb-3 shadow-lg">
             <img
-              src="/assets/images/kronberg_crest_emblem_1796172451052.jpg"
+              src={crestImage}
               alt="Kronberg Capital Group Crest"
               className="w-full h-full object-cover scale-110"
               referrerPolicy="no-referrer"

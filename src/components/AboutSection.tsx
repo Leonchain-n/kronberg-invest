@@ -1,3 +1,4 @@
+import crestSeal from '../assets/images/kronberg_official_seal_1796172451993.jpg';
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Compass, Target, Eye, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '../services/i18n';
@@ -496,7 +497,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 max-w-3xl">
             <div className="w-44 aspect-[3/2] rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-xl shrink-0">
               <img
-                src="/assets/images/kronberg_official_seal_1796172451993.jpg"
+                src={crestSeal}
                 alt="Kronberg Capital Group Official Gold Crest"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"

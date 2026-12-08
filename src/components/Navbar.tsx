@@ -1,3 +1,4 @@
+import crestImage from '../assets/images/kronberg_crest_emblem_1796172451052.jpg';
 import React, { useState } from 'react';
 import {
   Globe,
@@ -67,7 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-md shadow-[#1B2632]/20 shrink-0 transition-transform group-hover:scale-105">
             <img
-              src="/assets/images/kronberg_crest_emblem_1796172451052.jpg"
+              src={crestImage}
               alt="Kronberg Capital Group Crest"
               className="w-full h-full object-cover scale-110"
               referrerPolicy="no-referrer"

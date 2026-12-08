@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, ShieldCheck, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { useTranslation } from '../services/i18n';
+import boardroomPhoto from '../assets/images/hero_wealth_management_1796173459248.jpg';
+import zurichPhoto from '../assets/images/zurich_commercial_tower_1796174576368.jpg';
+import bullionPhoto from '../assets/images/silver_platinum_bars_1796174577445.jpg';
+import londonPhoto from '../assets/images/london_canalside_financial_1796174579061.jpg';
+import forestryPhoto from '../assets/images/nordic_pine_forestry_1796174577019.jpg';
+import equityPhoto from '../assets/images/semiconductor_cleanroom_1796174578470.jpg';
+import crestSeal from '../assets/images/kronberg_official_seal_1796172451993.jpg';
+
 
 interface HeroProps {
   onGetStarted: () => void;
@@ -13,7 +21,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'London Salon',
     badge: 'SEC / FCA / FINMA',
     title: 'Institutional Multi-Asset Reserve',
-    image: '/assets/images/hero_wealth_management_1796173459248.jpg',
+    image: boardroomPhoto,
     caption: 'Private client advisory salon overlooking London’s financial core.',
   },
   {
@@ -21,7 +29,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Zurich District',
     badge: 'CORE REAL ESTATE',
     title: 'European Commercial Properties',
-    image: '/assets/images/zurich_commercial_tower_1796174576368.jpg',
+    image: zurichPhoto,
     caption: 'Income-yielding prime commercial landmarks in Zurich and gateway European hubs.',
   },
   {
@@ -29,7 +37,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Bullion & Silver',
     badge: 'LBMA 999.9',
     title: 'Allocated Gold & Silver Vaults',
-    image: '/assets/images/silver_platinum_bars_1796174577445.jpg',
+    image: bullionPhoto,
     caption: 'Audited physical fine bullion bars and industrial electrification metals.',
   },
   {
@@ -37,7 +45,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Thames Liquidity',
     badge: 'CLS INTERBANK',
     title: 'Sovereign Currency & Markets',
-    image: '/assets/images/london_canalside_financial_1796174579061.jpg',
+    image: londonPhoto,
     caption: 'Continuous multi-currency clearing and macro execution across London and Zurich.',
   },
   {
@@ -45,7 +53,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Nordic Forestry',
     badge: 'FSC ARTICLE 9',
     title: 'Sustainable Timberland Estates',
-    image: '/assets/images/nordic_pine_forestry_1796174577019.jpg',
+    image: forestryPhoto,
     caption: 'Managed Scandinavian pine estates compounding biological lumber and carbon value.',
   },
   {
@@ -53,7 +61,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Tech Compute',
     badge: 'GLOBAL EQUITIES',
     title: 'High-Conviction Equity Leaders',
-    image: '/assets/images/semiconductor_cleanroom_1796174578470.jpg',
+    image: equityPhoto,
     caption: 'Direct institutional clearing across flagship semiconductor and global enterprise leaders.',
   },
 ];
@@ -187,7 +195,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onExplore }) => {
               {/* Top-left Official Crest Seal */}
               <div className="absolute top-4 left-4 rounded-xl overflow-hidden bg-[#1B2632]/95 border border-[#FFB162]/55 shadow-xl w-32 sm:w-36 aspect-[3/2] z-10">
                 <img
-                  src="/assets/images/kronberg_official_seal_1796172451993.jpg"
+                  src={crestSeal}
                   alt="Kronberg Capital Group Official Crest"
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
