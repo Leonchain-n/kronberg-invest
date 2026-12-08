@@ -729,7 +729,7 @@ export const storage = {
       if (error || !data || data.length === 0) {
         return INITIAL_ASSETS;
       }
-      return data.map((row) => mapAssetRow(row as Record<string, unknown>));
+      return data.map((row: Record<string, unknown>) => mapAssetRow(row));
     } catch {
       return INITIAL_ASSETS;
     }
@@ -746,7 +746,7 @@ export const storage = {
       .order('current_value', { ascending: false });
 
     if (error || !data) return [];
-    return data.map((row) => mapHoldingRow(row as Record<string, unknown>));
+    return data.map((row: Record<string, unknown>) => mapHoldingRow(row));
   },
 
   async fetchTransactions(userId: string): Promise<Transaction[]> {
@@ -760,7 +760,7 @@ export const storage = {
       .order('created_at', { ascending: false });
 
     if (error || !data) return [];
-    return data.map((row) => mapTransactionRow(row as Record<string, unknown>));
+    return data.map((row: Record<string, unknown>) => mapTransactionRow(row));
   },
 
   async fetchNotifications(userId: string): Promise<NotificationItem[]> {
@@ -774,7 +774,7 @@ export const storage = {
       .order('created_at', { ascending: false });
 
     if (error || !data) return [];
-    return data.map((row) => mapNotificationRow(row as Record<string, unknown>));
+    return data.map((row: Record<string, unknown>) => mapNotificationRow(row));
   },
 
   async fetchManagedContracts(userId: string): Promise<ManagedInvestmentContract[]> {
@@ -788,7 +788,7 @@ export const storage = {
       .order('start_date', { ascending: false });
 
     if (error || !data) return [];
-    return data.map((row) => mapContractRow(row as Record<string, unknown>));
+    return data.map((row: Record<string, unknown>) => mapContractRow(row));
   },
 
   async fetchAnnouncementsAsync(): Promise<AnnouncementItem[]> {
@@ -800,7 +800,7 @@ export const storage = {
       .select('*')
       .order('created_at', { ascending: false });
     if (error || !data) return [];
-    return data.map((row) => mapAnnouncementRow(row as Record<string, unknown>));
+    return data.map((row: Record<string, unknown>) => mapAnnouncementRow(row));
   },
 
   async markNotificationReadAsync(id: string): Promise<void> {
@@ -1204,13 +1204,13 @@ export const storage = {
 
     const rawAssets = assetsRes.data || [];
     return {
-      users: (profilesRes.data || []).map((r) => mapProfileRowToUser(r as Record<string, unknown>)),
-      assets: rawAssets.length > 0 ? rawAssets.map((r) => mapAssetRow(r as Record<string, unknown>)) : INITIAL_ASSETS,
-      transactions: (txRes.data || []).map((r) => mapTransactionRow(r as Record<string, unknown>)),
-      announcements: (ancRes.data || []).map((r) => mapAnnouncementRow(r as Record<string, unknown>)),
-      auditLogs: (auditRes.data || []).map((r) => mapAuditRow(r as Record<string, unknown>)),
-      holdings: (holdingsRes.data || []).map((r) => mapHoldingRow(r as Record<string, unknown>)),
-      managedContracts: (contractsRes.data || []).map((r) => mapContractRow(r as Record<string, unknown>)),
+      users: (profilesRes.data || []).map((r: Record<string, unknown>) => mapProfileRowToUser(r)),
+      assets: rawAssets.length > 0 ? rawAssets.map((r: Record<string, unknown>) => mapAssetRow(r)) : INITIAL_ASSETS,
+      transactions: (txRes.data || []).map((r: Record<string, unknown>) => mapTransactionRow(r)),
+      announcements: (ancRes.data || []).map((r: Record<string, unknown>) => mapAnnouncementRow(r)),
+      auditLogs: (auditRes.data || []).map((r: Record<string, unknown>) => mapAuditRow(r)),
+      holdings: (holdingsRes.data || []).map((r: Record<string, unknown>) => mapHoldingRow(r)),
+      managedContracts: (contractsRes.data || []).map((r: Record<string, unknown>) => mapContractRow(r)),
     };
   },
 
@@ -1274,10 +1274,10 @@ export const storage = {
 
     return {
       user: mapProfileRowToUser(profileRes.data as Record<string, unknown>),
-      holdings: (holdingsRes.data || []).map((r) => mapHoldingRow(r as Record<string, unknown>)),
-      transactions: (txRes.data || []).map((r) => mapTransactionRow(r as Record<string, unknown>)),
-      managedContracts: (contractsRes.data || []).map((r) => mapContractRow(r as Record<string, unknown>)),
-      notifications: (notifRes.data || []).map((r) => mapNotificationRow(r as Record<string, unknown>)),
+      holdings: (holdingsRes.data || []).map((r: Record<string, unknown>) => mapHoldingRow(r)),
+      transactions: (txRes.data || []).map((r: Record<string, unknown>) => mapTransactionRow(r)),
+      managedContracts: (contractsRes.data || []).map((r: Record<string, unknown>) => mapContractRow(r)),
+      notifications: (notifRes.data || []).map((r: Record<string, unknown>) => mapNotificationRow(r)),
     };
   },
 

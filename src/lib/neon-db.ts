@@ -10,12 +10,23 @@ export class NeonDatabaseClient {
   constructor(private pool: Pool, private userId: string | null = null) {}
   from(table: string) { return new NeonQuery(this.pool, this.userId, table); }
   async rpc(name: string, args: Record<string, unknown> = {}): Promise<Result> {
+    let client: PoolClient | undefined;
     try {
+      client = await this.pool.connect();
+      await client.query('BEGIN');
+      if (this.userId) {
+        await client.query('SET LOCAL ROLE kronberg_app');
+        await client.query("select set_config('kronberg.user_id', $1, true)", [this.userId]);
+      }
       const keys = Object.keys(args);
       const sql = `select public.${ident(name)}(${keys.map((k) => `${ident(k)} => $${keys.indexOf(k) + 1}`).join(', ')}) as result`;
-      const { rows } = await this.pool.query(sql, keys.map((key) => args[key]));
+      const { rows } = await client.query(sql, keys.map((key) => args[key]));
+      await client.query('COMMIT');
       return { data: rows[0]?.result ?? null, error: null, count: null };
-    } catch (error) { return { data: null, error: { message: (error as Error).message }, count: null }; }
+    } catch (error) {
+      if (client) await client.query('ROLLBACK').catch(() => undefined);
+      return { data: null, error: { message: (error as Error).message }, count: null };
+    } finally { client?.release(); }
   }
 }
 

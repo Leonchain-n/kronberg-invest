@@ -163,6 +163,34 @@ async function startServer() {
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use(express.json({ limit: '1mb' }));
 
+  const allowedTables = new Set(['profiles', 'assets', 'portfolio_holdings', 'transactions', 'managed_contracts', 'notifications', 'announcements', 'watchlist', 'audit_logs', 'advisory_inquiries']);
+  const allowedRpcs = new Set(['submit_user_kyc', 'set_two_factor_state', 'update_user_profile', 'execute_deposit', 'execute_withdrawal', 'execute_asset_order', 'execute_managed_contract', 'admin_update_profile', 'admin_update_kyc', 'admin_revalue_asset', 'admin_authorize_transaction', 'admin_create_transaction', 'admin_update_transaction', 'admin_delete_transaction', 'admin_upsert_holding', 'admin_update_holding', 'admin_delete_holding', 'admin_create_contract', 'admin_update_contract', 'admin_delete_contract', 'admin_send_notification', 'admin_create_announcement']);
+  app.post('/api/db/query', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const body = req.body || {};
+    if (!req.db || !allowedTables.has(body.table) || !['select', 'insert', 'upsert', 'update', 'delete'].includes(body.action)) { res.status(400).json({ error: 'Unsupported database query.' }); return; }
+    if (['update', 'delete'].includes(body.action) && (!Array.isArray(body.filters) || !body.filters.length)) { res.status(400).json({ error: 'Scoped filters are required for updates and deletes.' }); return; }
+    const filters = Array.isArray(body.filters) ? body.filters : [];
+    let query: any = req.db.from(body.table);
+    if (body.action === 'insert') query = query.insert(body.payload);
+    else if (body.action === 'upsert') query = query.upsert(body.payload, { onConflict: body.conflict });
+    else if (body.action === 'update') query = query.update(body.payload);
+    else if (body.action === 'delete') query = query.delete();
+    else query = query.select(body.columns || '*', { count: body.count ? 'exact' : undefined, head: body.head });
+    for (const filter of filters) query = query.eq(String(filter.column), filter.value);
+    if (body.sort) query = query.order(String(body.sort.column), { ascending: body.sort.ascending !== false });
+    if (Number.isFinite(body.limit) && body.limit > 0) query = query.limit(body.limit);
+    if (body.single === 'single') query = query.single(); else if (body.single === 'maybe') query = query.maybeSingle();
+    const result = await query;
+    res.status(result.error ? 400 : 200).json(result);
+  });
+  app.post('/api/db/rpc', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const name = String(req.body?.name || '');
+    if (!req.db || !allowedRpcs.has(name)) { res.status(400).json({ error: 'Unsupported database function.' }); return; }
+    if (name.startsWith('admin_') && req.profile?.role !== 'admin') { res.status(403).json({ error: 'Administrator privileges required.' }); return; }
+    const result = await req.db.rpc(name, req.body?.args || {});
+    res.status(result.error ? 400 : 200).json(result);
+  });
+
   // --------------------------------------------------------------------------
   // HEALTH & ASSET CATALOG ROUTES
   // --------------------------------------------------------------------------
