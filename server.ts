@@ -2088,7 +2088,8 @@ export async function createApp() {
   // VITE DEV MIDDLEWARE OR PRODUCTION STATIC SERVING
   // --------------------------------------------------------------------------
   if (process.env.VERCEL) {
-    // Vercel serves the Vite build statically and routes /api/* through api/[...path].ts.
+    // Vercel serves the Vite build output as static assets and invokes this
+    // Express app for requests that do not match a static file, including /api/*.
   } else if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -2106,17 +2107,17 @@ export async function createApp() {
   return app;
 }
 
+// Vercel detects this root server.ts export as the Express application. The
+// Vite build remains the static output, while unmatched requests reach Express.
+const app = await createApp();
+export default app;
+
 if (!process.env.VERCEL) {
-  void createApp().then((app) => {
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Kronberg Capital server listening on http://0.0.0.0:${PORT}`);
-      if (isNeonConfiguredServer) void ensureAssetsSeeded();
-    });
-    const closeNeonPool = () => { void neonPool?.end(); };
-    process.once('SIGINT', closeNeonPool);
-    process.once('SIGTERM', closeNeonPool);
-  }).catch((err) => {
-    console.error('Failed to start server:', err);
-    process.exit(1);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Kronberg Capital server listening on http://0.0.0.0:${PORT}`);
+    if (isNeonConfiguredServer) void ensureAssetsSeeded();
   });
+  const closeNeonPool = () => { void neonPool?.end(); };
+  process.once('SIGINT', closeNeonPool);
+  process.once('SIGTERM', closeNeonPool);
 }
