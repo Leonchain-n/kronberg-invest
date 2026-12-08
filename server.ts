@@ -4,6 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import { Pool } from 'pg';
+import type { Pool as PgPool } from 'pg';
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { INITIAL_ASSETS } from './src/services/marketData.ts';
@@ -21,6 +23,17 @@ const SUPABASE_ANON_KEY = (
   ''
 ).trim();
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+// This Express server is a long-running Node process, so use node-postgres with
+// Neon's pooled connection string for safe connection reuse across requests.
+const neonPool: PgPool | null = DATABASE_URL
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+    })
+  : null;
 
 function isNonPrivilegedSupabaseKey(key: string): boolean {
   if (!key) return true;
@@ -289,11 +302,29 @@ async function startServer() {
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       ok: true,
+      neonPostgresConfigured: Boolean(neonPool),
       supabaseConfigured: isSupabaseAdminConfigured,
       serviceRoleConfigured: isServiceRoleConfigured,
       adminEmailConfigured: Boolean(ADMIN_EMAIL),
       timestamp: new Date().toISOString(),
     });
+  });
+
+  app.get('/api/health/neon', async (_req: Request, res: Response) => {
+    if (!neonPool) {
+      res.status(503).json({ ok: false, service: 'neon-postgres', error: 'DATABASE_URL is not configured.' });
+      return;
+    }
+
+    try {
+      const { rows } = await neonPool.query<{ ok: number; database: string }>(
+        'SELECT 1 AS ok, current_database() AS database'
+      );
+      res.json({ ok: rows[0]?.ok === 1, service: 'neon-postgres', database: rows[0]?.database });
+    } catch (error) {
+      console.error('[Neon] Health check failed:', error);
+      res.status(503).json({ ok: false, service: 'neon-postgres', error: 'Database connection failed.' });
+    }
   });
 
   const seedDemoPortfolioForUser = async (userId: string) => {
@@ -2152,6 +2183,12 @@ async function startServer() {
       void ensureAssetsSeeded();
     }
   });
+
+  const closeNeonPool = () => {
+    void neonPool?.end();
+  };
+  process.once('SIGINT', closeNeonPool);
+  process.once('SIGTERM', closeNeonPool);
 }
 
 startServer().catch((err) => {
