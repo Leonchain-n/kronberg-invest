@@ -96,6 +96,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       onSuccess(res.user);
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The sign-in service could not be reached. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -107,6 +109,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const res = await auth.verifyLoginTotp(enteredCode);
       if (!res.success || !res.user) { setError(res.error || 'Authenticator code was not accepted.'); return; }
       onSuccess(res.user); onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The authentication service could not be reached. Please try again.');
     } finally { setIsLoading(false); }
   };
 
@@ -144,6 +148,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setSuccessMsg(
         `Check ${regEmail} for a 6-digit verification code. It expires in 10 minutes.`
       );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The account service could not be reached. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -163,6 +169,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       onSuccess(res.user);
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The verification service could not be reached. Please try again.');
     } finally {
       setIsLoading(false);
     }

@@ -176,7 +176,7 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
   next();
 }
 
-async function startServer() {
+export async function createApp() {
   const app = express();
   app.get('/api/auth/profile', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     res.json({ profile: req.profile });
@@ -2087,7 +2087,9 @@ async function startServer() {
   // --------------------------------------------------------------------------
   // VITE DEV MIDDLEWARE OR PRODUCTION STATIC SERVING
   // --------------------------------------------------------------------------
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.VERCEL) {
+    // Vercel serves the Vite build statically and routes /api/* through api/[...path].ts.
+  } else if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -2101,22 +2103,20 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
-
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Kronberg Capital server listening on http://0.0.0.0:${PORT}`);
-    if (isNeonConfiguredServer) {
-      void ensureAssetsSeeded();
-    }
-  });
-
-  const closeNeonPool = () => {
-    void neonPool?.end();
-  };
-  process.once('SIGINT', closeNeonPool);
-  process.once('SIGTERM', closeNeonPool);
+  return app;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  void createApp().then((app) => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Kronberg Capital server listening on http://0.0.0.0:${PORT}`);
+      if (isNeonConfiguredServer) void ensureAssetsSeeded();
+    });
+    const closeNeonPool = () => { void neonPool?.end(); };
+    process.once('SIGINT', closeNeonPool);
+    process.once('SIGTERM', closeNeonPool);
+  }).catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
