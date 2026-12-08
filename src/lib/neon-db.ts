@@ -7,7 +7,9 @@ const ident = (value: string) => {
 };
 
 export class NeonDatabaseClient {
-  constructor(private pool: Pool, private userId: string | null = null) {}
+  private pool: Pool;
+  private userId: string | null;
+  constructor(pool: Pool, userId: string | null = null) { this.pool = pool; this.userId = userId; }
   from(table: string) { return new NeonQuery(this.pool, this.userId, table); }
   async rpc(name: string, args: Record<string, unknown> = {}): Promise<Result> {
     let client: PoolClient | undefined;
@@ -19,7 +21,7 @@ export class NeonDatabaseClient {
         await client.query("select set_config('kronberg.user_id', $1, true)", [this.userId]);
       }
       const keys = Object.keys(args);
-      const sql = `select public.${ident(name)}(${keys.map((k) => `${ident(k)} => $${keys.indexOf(k) + 1}`).join(', ')}) as result`;
+      const sql = `select to_jsonb(public.${ident(name)}(${keys.map((k) => `${ident(k)} => $${keys.indexOf(k) + 1}`).join(', ')})) as result`;
       const { rows } = await client.query(sql, keys.map((key) => args[key]));
       await client.query('COMMIT');
       return { data: rows[0]?.result ?? null, error: null, count: null };
@@ -31,11 +33,14 @@ export class NeonDatabaseClient {
 }
 
 class NeonQuery implements PromiseLike<Result> {
+  private pool: Pool;
+  private userId: string | null;
+  private table: string;
   private action: 'select' | 'insert' | 'upsert' | 'update' | 'delete' = 'select';
   private columns = '*'; private payload: any; private conflict = 'id';
   private filters: Array<[string, unknown]> = []; private sort?: [string, boolean]; private max?: number;
   private singleMode: 'single' | 'maybe' | null = null; private countMode = false; private head = false;
-  constructor(private pool: Pool, private userId: string | null, private table: string) { ident(table); }
+  constructor(pool: Pool, userId: string | null, table: string) { this.pool = pool; this.userId = userId; this.table = table; ident(table); }
   select(columns = '*', options?: { count?: string; head?: boolean }) { this.columns = columns; this.countMode = options?.count === 'exact'; this.head = Boolean(options?.head); return this; }
   insert(payload: any) { this.action = 'insert'; this.payload = payload; return this; }
   upsert(payload: any, options?: { onConflict?: string }) { this.action = 'upsert'; this.payload = payload; this.conflict = options?.onConflict || 'id'; return this; }

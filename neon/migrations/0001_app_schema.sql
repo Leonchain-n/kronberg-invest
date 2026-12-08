@@ -286,7 +286,7 @@ begin
     new.id,
     lower(new.email),
     case when v_role = 'admin' then 'ADMIN_BOOTSTRAP_REGISTRATION' else 'USER_REGISTRATION' end,
-    format('%s onboarded from %s via Supabase Auth.', case when v_role = 'admin' then 'Primary Admin' else 'Investor' end, v_country)
+    format('%s onboarded from %s via Neon Auth.', case when v_role = 'admin' then 'Primary Admin' else 'Investor' end, v_country)
   );
 
   return new;

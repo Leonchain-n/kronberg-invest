@@ -154,6 +154,9 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
       await neonAdminDb!.from('profiles').update({ role: 'admin', is_verified: true, kyc_status: 'verified', updated_at: new Date().toISOString() }).eq('id', userId);
       profile.role = 'admin'; profile.is_verified = true; profile.kyc_status = 'verified';
     }
+    if (String((session.user as any).role || 'user') !== profile.role) {
+      await neonAdminDb!.from('user').update({ role: profile.role, updatedAt: new Date().toISOString() }).eq('id', userId);
+    }
     req.authUser = { id: userId, email };
     req.profile = profile as ProfileRow;
     req.db = db;
@@ -348,7 +351,7 @@ async function startServer() {
   app.post('/api/account/profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) { res.status(401).json({ error: 'Sign in to continue.' }); return; }
     const body = req.body || {};
-    const { data, error } = await req.db.from('profiles').update({ full_name: String(body.fullName || '').trim(), phone: String(body.phone || '').trim(), country: String(body.country || '').trim(), updated_at: new Date().toISOString() }).eq('id', req.profile.id).select('*').single();
+    const { data, error } = await req.db.rpc('update_user_profile', { p_full_name: String(body.fullName || '').trim(), p_phone: String(body.phone || '').trim(), p_country: String(body.country || '').trim() });
     if (error || !data) { res.status(400).json({ error: error?.message || 'Unable to update profile.' }); return; }
     res.json({ profile: data });
   });
@@ -359,7 +362,7 @@ async function startServer() {
     const doc = String(body.documentNumber || '').trim();
     const docType = String(body.documentType || '').trim();
     if (!doc || !docType) { res.status(400).json({ error: 'Document type and number are required.' }); return; }
-    const { data, error } = await req.db.from('profiles').update({ kyc_status: 'pending', kyc_document_type: docType, kyc_document_number: doc, kyc_submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', req.profile.id).select('*').single();
+    const { data, error } = await req.db.rpc('submit_user_kyc', { p_doc_type: docType, p_doc_number: doc });
     if (error || !data) { res.status(400).json({ error: error?.message || 'Unable to submit KYC document.' }); return; }
     res.json({ profile: data });
   });
