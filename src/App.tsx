@@ -17,7 +17,7 @@ import { User, AssetOpportunity } from './types';
 import { storage } from './services/storage';
 import { auth } from './services/auth';
 import { INITIAL_ASSETS } from './services/marketData';
-import { isSupabaseConfigured } from './lib/supabase';
+import { isNeonConfigured as isSupabaseConfigured } from './lib/auth-client';
 
 const THEME_STORAGE_KEY = 'kronberg_theme_preference';
 

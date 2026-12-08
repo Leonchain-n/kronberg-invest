@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useTranslation, languageNames } from '../services/i18n';
 import { auth } from '../services/auth';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isNeonConfigured as isSupabaseConfigured } from '../lib/auth-client';
 import { SupportedLanguage, User } from '../types';
 
 interface NavbarProps {

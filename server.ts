@@ -6,93 +6,25 @@ import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { Pool } from 'pg';
 import type { Pool as PgPool } from 'pg';
-import { createClient } from '@supabase/supabase-js';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
+import { auth } from './src/lib/auth-server.ts';
+import { NeonDatabaseClient } from './src/lib/neon-db.ts';
 import { INITIAL_ASSETS } from './src/services/marketData.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-const SUPABASE_ANON_KEY = (
-  process.env.SUPABASE_ANON_KEY ||
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  ''
-).trim();
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
-// This Express server is a long-running Node process, so use node-postgres with
-// Neon's pooled connection string for safe connection reuse across requests.
 const neonPool: PgPool | null = DATABASE_URL
-  ? new Pool({
-      connectionString: DATABASE_URL,
-      max: 10,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
-    })
+  ? new Pool({ connectionString: DATABASE_URL, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 })
   : null;
-
-function isNonPrivilegedSupabaseKey(key: string): boolean {
-  if (!key) return true;
-  if (key.startsWith('sb_publishable_')) return true;
-  const parts = key.split('.');
-  if (parts.length === 3) {
-    try {
-      const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
-      const payload = JSON.parse(payloadJson) as { role?: string };
-      if (payload.role && payload.role !== 'service_role') {
-        return true;
-      }
-    } catch {
-      // Ignore malformed JWT check
-    }
-  }
-  return false;
-}
-
-const isSupabaseUrlConfigured = Boolean(
-  SUPABASE_URL && SUPABASE_URL.startsWith('http') && !SUPABASE_URL.includes('MY_SUPABASE')
-);
-const isServiceRoleConfigured = Boolean(
-  isSupabaseUrlConfigured && SUPABASE_SERVICE_ROLE_KEY && !isNonPrivilegedSupabaseKey(SUPABASE_SERVICE_ROLE_KEY)
-);
-const supabasePublicKey = SUPABASE_ANON_KEY || SUPABASE_SERVICE_ROLE_KEY;
-const isSupabaseAdminConfigured = Boolean(isSupabaseUrlConfigured && (isServiceRoleConfigured || supabasePublicKey));
-
-const supabaseAdmin: SupabaseClient | null = isServiceRoleConfigured
-  ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    })
-  : null;
-
-const supabaseAuthVerifier: SupabaseClient | null = isSupabaseUrlConfigured && supabasePublicKey
-  ? createClient(SUPABASE_URL, supabasePublicKey, {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false,
-      },
-    })
-  : null;
-
-function createUserScopedClient(token: string): SupabaseClient | null {
-  if (!isSupabaseUrlConfigured || !supabasePublicKey) return null;
-  return createClient(SUPABASE_URL, supabasePublicKey, {
-    global: {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
+const isServiceRoleConfigured = Boolean(neonPool);
+const isSupabaseAdminConfigured = Boolean(neonPool);
+const supabaseAdmin: NeonDatabaseClient | null = neonPool ? new NeonDatabaseClient(neonPool) : null;
+function createUserScopedClient(userId: string): NeonDatabaseClient | null {
+  return neonPool ? new NeonDatabaseClient(neonPool, userId) : null;
 }
 
 interface ProfileRow {
@@ -116,7 +48,7 @@ interface ProfileRow {
 interface AuthenticatedRequest extends Request {
   authUser?: { id: string; email: string };
   profile?: ProfileRow;
-  db?: SupabaseClient;
+  db?: NeonDatabaseClient;
   isServiceRole?: boolean;
 }
 
@@ -173,7 +105,7 @@ async function ensureAssetsSeeded() {
     .select('id', { count: 'exact', head: true });
 
   if (error) {
-    console.warn('[Supabase] Unable to inspect public.assets:', error.message);
+    console.warn('[Neon] Unable to inspect public.assets:', error.message);
     return;
   }
 
@@ -183,105 +115,36 @@ async function ensureAssetsSeeded() {
       .from('assets')
       .upsert(rows, { onConflict: 'id' });
     if (upsertErr) {
-      console.warn('[Supabase] Asset catalog seed warning:', upsertErr.message);
+      console.warn('[Neon] Asset catalog seed warning:', upsertErr.message);
     } else {
-      console.log(`[Supabase] Seeded ${rows.length} institutional asset offerings.`);
+      console.log(`[Neon] Seeded ${rows.length} institutional asset offerings.`);
     }
   }
 }
 
 async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  const verifier = supabaseAdmin || supabaseAuthVerifier;
-  if (!verifier) {
-    res.status(503).json({
-      error: 'Supabase server credentials are not configured. Running in local preview mode.',
-    });
-    return;
-  }
-
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  if (!token) {
-    res.status(401).json({ error: 'Missing Bearer access token.' });
-    return;
-  }
-
-  const { data, error } = await verifier.auth.getUser(token);
-  if (error || !data.user) {
-    res.status(401).json({ error: 'Invalid or expired session token.' });
-    return;
-  }
-
-  const db = supabaseAdmin || createUserScopedClient(token);
-  if (!db) {
-    res.status(503).json({ error: 'Supabase client unavailable.' });
-    return;
-  }
-
-  const userEmail = (data.user.email || '').toLowerCase();
-  const isAllowlistedAdmin = Boolean(ADMIN_EMAIL && userEmail === ADMIN_EMAIL);
-
-  const { data: existingProfile, error: profileErr } = await db
-    .from('profiles')
-    .select('*')
-    .eq('id', data.user.id)
-    .maybeSingle();
-
-  let profile = existingProfile;
-
-  if (!profile && !profileErr && supabaseAdmin) {
-    const meta = (data.user.user_metadata || {}) as Record<string, unknown>;
-    const fallbackName =
-      (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
-      (data.user.email || 'Investor').split('@')[0];
-    const { data: createdProfile, error: insertErr } = await supabaseAdmin
-      .from('profiles')
-      .insert({
-        id: data.user.id,
-        full_name: fallbackName,
-        email: userEmail,
-        phone: typeof meta.phone === 'string' ? meta.phone : '',
-        country: typeof meta.country === 'string' && meta.country.trim() ? meta.country.trim() : 'United Kingdom',
-        role: isAllowlistedAdmin ? 'admin' : 'user',
-        is_verified: Boolean(data.user.email_confirmed_at) || isAllowlistedAdmin,
-        kyc_status: isAllowlistedAdmin ? 'verified' : 'unsubmitted',
-        two_factor_enabled: false,
-        referral_code: typeof meta.referral_code === 'string' && meta.referral_code.trim() ? meta.referral_code.trim() : null,
-        available_cash: isAllowlistedAdmin ? 1250000.0 : 25000.0,
-      })
-      .select('*')
-      .single();
-
-    if (!insertErr && createdProfile) {
-      profile = createdProfile;
+  if (!neonPool) { res.status(503).json({ error: 'Neon database is not configured.' }); return; }
+  try {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    if (!session?.user) { res.status(401).json({ error: 'Sign in to continue.' }); return; }
+    const userId = session.user.id;
+    const email = session.user.email.toLowerCase();
+    const db = createUserScopedClient(userId)!;
+    const { data: profile } = await db.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (!profile) { res.status(403).json({ error: 'Investor profile record not found.' }); return; }
+    if (ADMIN_EMAIL && email === ADMIN_EMAIL && profile.role !== 'admin') {
+      await supabaseAdmin!.from('profiles').update({ role: 'admin', is_verified: true, kyc_status: 'verified', updated_at: new Date().toISOString() }).eq('id', userId);
+      profile.role = 'admin'; profile.is_verified = true; profile.kyc_status = 'verified';
     }
-  } else if (profile && isAllowlistedAdmin && profile.role !== 'admin' && supabaseAdmin) {
-    const { data: promoted } = await supabaseAdmin
-      .from('profiles')
-      .update({
-        role: 'admin',
-        is_verified: true,
-        kyc_status: 'verified',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', data.user.id)
-      .select('*')
-      .single();
-    if (promoted) {
-      profile = promoted;
-    }
+    req.authUser = { id: userId, email };
+    req.profile = profile as ProfileRow;
+    req.db = db;
+    req.isServiceRole = profile.role === 'admin';
+    next();
+  } catch (error) {
+    console.error('[Neon Auth] Session lookup failed:', error);
+    res.status(401).json({ error: 'Unable to verify the current session.' });
   }
-
-  if (!profile) {
-    res.status(403).json({ error: profileErr?.message || 'Investor profile record not found.' });
-    return;
-  }
-
-  req.authUser = { id: data.user.id, email: data.user.email || profile.email };
-  req.profile = profile as ProfileRow;
-  req.db = db;
-  req.isServiceRole = Boolean(supabaseAdmin);
-  next();
 }
 
 function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -294,7 +157,12 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
 
 async function startServer() {
   const app = express();
+  app.all('/api/auth/*', toNodeHandler(auth));
   app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/auth/profile', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    res.json({ profile: req.profile });
+  });
 
   // --------------------------------------------------------------------------
   // HEALTH & ASSET CATALOG ROUTES
@@ -303,7 +171,7 @@ async function startServer() {
     res.json({
       ok: true,
       neonPostgresConfigured: Boolean(neonPool),
-      supabaseConfigured: isSupabaseAdminConfigured,
+      neonConfigured: isSupabaseAdminConfigured,
       serviceRoleConfigured: isServiceRoleConfigured,
       adminEmailConfigured: Boolean(ADMIN_EMAIL),
       timestamp: new Date().toISOString(),
@@ -468,7 +336,7 @@ async function startServer() {
   });
 
   app.get('/api/assets', async (_req: Request, res: Response) => {
-    const reader = supabaseAdmin || supabaseAuthVerifier;
+    const reader = supabaseAdmin;
     if (!reader) {
       res.json({ assets: INITIAL_ASSETS, source: 'local_fixtures' });
       return;
@@ -488,7 +356,7 @@ async function startServer() {
 
       res.json({
         assets: data.map((row) => mapDbRowToAsset(row as Record<string, unknown>)),
-        source: 'supabase',
+        source: 'neon',
       });
     } catch {
       res.json({ assets: INITIAL_ASSETS, source: 'fallback_fixtures' });
@@ -500,7 +368,7 @@ async function startServer() {
   // --------------------------------------------------------------------------
   app.post('/api/support/advisory', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -549,7 +417,7 @@ async function startServer() {
   app.get('/api/admin/data', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     const db = req.db || supabaseAdmin;
     if (!db) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -609,7 +477,7 @@ async function startServer() {
   app.get('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     const db = req.db || supabaseAdmin;
     if (!db) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -643,7 +511,7 @@ async function startServer() {
 
   app.patch('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -909,7 +777,7 @@ async function startServer() {
 
   app.post('/api/admin/kyc', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -966,7 +834,7 @@ async function startServer() {
 
   app.post('/api/admin/assets/revalue', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1067,7 +935,7 @@ async function startServer() {
 
   app.post('/api/admin/transactions/status', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1193,7 +1061,7 @@ async function startServer() {
 
   app.post('/api/admin/transactions', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1308,7 +1176,7 @@ async function startServer() {
 
   app.patch('/api/admin/transactions/:txId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1419,7 +1287,7 @@ async function startServer() {
 
   app.delete('/api/admin/transactions/:txId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1457,7 +1325,7 @@ async function startServer() {
 
   app.post('/api/admin/holdings', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1583,7 +1451,7 @@ async function startServer() {
 
   app.patch('/api/admin/holdings/:holdingId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1688,7 +1556,7 @@ async function startServer() {
 
   app.delete('/api/admin/holdings/:holdingId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1726,7 +1594,7 @@ async function startServer() {
 
   app.post('/api/admin/contracts', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1837,7 +1705,7 @@ async function startServer() {
 
   app.patch('/api/admin/contracts/:contractId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -1971,7 +1839,7 @@ async function startServer() {
 
   app.delete('/api/admin/contracts/:contractId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -2009,7 +1877,7 @@ async function startServer() {
 
   app.post('/api/admin/notifications', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 
@@ -2067,7 +1935,7 @@ async function startServer() {
 
   app.post('/api/admin/announcements', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
-      res.status(503).json({ error: 'Supabase unavailable.' });
+      res.status(503).json({ error: 'Neon database unavailable.' });
       return;
     }
 

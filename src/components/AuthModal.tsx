@@ -15,7 +15,7 @@ import {
 import { auth, RegisterInput } from '../services/auth';
 import { User } from '../types';
 import { useTranslation } from '../services/i18n';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isNeonConfigured as isSupabaseConfigured } from '../lib/auth-client';
 
 interface AuthModalProps {
   initialTab?: 'login' | 'register' | 'resetPassword';
@@ -56,7 +56,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showResetConfirmPassword, setShowResetConfirmPassword] = useState<boolean>(false);
 
   // Verification state
-  const [verificationCode] = useState<string>('842910');
   const [enteredCode, setEnteredCode] = useState<string>('');
 
   // Status/Error
@@ -128,9 +127,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       setTab('verifyEmail');
       setSuccessMsg(
-        isSupabaseConfigured
-          ? `Check ${regEmail} for a verification email. Open its confirmation link to activate your account. If the email includes a 6-digit code, you can enter it here instead.`
-          : 'Accredited investor registration received. Please confirm your email verification PIN.'
+        `Check ${regEmail} for a 6-digit verification code. It expires in 10 minutes.`
       );
     } finally {
       setIsLoading(false);
@@ -143,22 +140,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
 
     try {
-      if (!isSupabaseConfigured) {
-        if (enteredCode.trim() !== verificationCode) {
-          setError('Invalid verification code. Use demo code: 842910');
-          return;
-        }
-        const current = auth.getCurrentUser();
-        if (current) {
-          onSuccess(current);
-        }
-        onClose();
-        return;
-      }
-
       const res = await auth.verifyEmailOtp(regEmail, enteredCode);
       if (!res.success || !res.user) {
-        setError(res.error || 'Unable to verify code. You can also click the confirmation link in your email.');
+        setError(res.error || 'Unable to verify the code. Check it and try again.');
         return;
       }
 
@@ -196,7 +180,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setError(res.error || 'Unable to dispatch password recovery email.');
         return;
       }
-      setSuccessMsg('A secure password recovery link has been dispatched to your email address via Supabase Auth.');
+      setSuccessMsg('A secure password recovery link has been sent to your email address.');
     } finally {
       setIsLoading(false);
     }
@@ -553,28 +537,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <KeyRound className="w-6 h-6" />
             </div>
 
-            {!isSupabaseConfigured ? (
-              <>
-                <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">
-                  We have transmitted a 6-digit confirmation PIN. For local preview, your code is:
-                </p>
-                <div className="font-mono text-xl font-bold tracking-widest text-[#A35139] dark:text-[#FFB162] bg-[#EEE9DF] dark:bg-[#141D26] py-2 rounded-xl border border-[#FFB162]/35">
-                  842910
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1] leading-relaxed">
-                Open the confirmation link in the email sent to <strong className="text-[#1B2632] dark:text-[#EEE9DF]">{regEmail}</strong> to activate your account. If your email contains a 6-digit code, you can enter it below instead. The app will finish signing you in when you return.
-              </p>
-            )}
+            <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1] leading-relaxed">
+              Enter the 6-digit verification code sent to <strong className="text-[#1B2632] dark:text-[#EEE9DF]">{regEmail}</strong>. The code expires in 10 minutes.
+            </p>
 
             <div className="space-y-1 text-left">
               <label className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">Enter 6-Digit Verification Token</label>
               <input
                 type="text"
                 maxLength={8}
-                required={!isSupabaseConfigured}
-                placeholder={isSupabaseConfigured ? '6-digit email OTP' : '842910'}
+                required
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                placeholder="6-digit email OTP"
                 value={enteredCode}
                 onChange={(e) => setEnteredCode(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-xl bg-[#EEE9DF] dark:bg-[#141D26] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-center font-mono text-lg tracking-widest text-[#1B2632] dark:text-[#EEE9DF]"
@@ -589,8 +564,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {isLoading ? tr('Verifying...') : 'Verify & Launch Dashboard'}
             </button>
 
-            {isSupabaseConfigured && (
-              <button
+            <button
                 type="button"
                 onClick={handleResendVerification}
                 disabled={isLoading}
@@ -599,7 +573,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Resend Verification Email</span>
               </button>
-            )}
           </form>
         )}
 
@@ -607,7 +580,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {tab === 'forgot' && (
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">
-              Enter your registered institutional email to receive a secure password recovery link via Supabase Auth.
+              Enter your registered institutional email to receive a secure password recovery link through our secure sign-in service.
             </p>
             <div className="space-y-1">
               <label className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">Email Address</label>

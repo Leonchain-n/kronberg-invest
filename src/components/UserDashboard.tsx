@@ -46,7 +46,7 @@ import {
 } from '../types';
 import { storage } from '../services/storage';
 import { auth, TotpEnrollmentResult } from '../services/auth';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isNeonConfigured as isSupabaseConfigured } from '../lib/auth-client';
 import { useTranslation } from '../services/i18n';
 import {
   INDEX_FUND_ACCOUNT_META,
