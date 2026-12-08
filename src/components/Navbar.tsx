@@ -11,6 +11,8 @@ import {
   ChevronDown,
   Sparkles,
   Lock,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useTranslation, languageNames } from '../services/i18n';
 import { auth } from '../services/auth';
@@ -39,6 +41,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { t, currentLang, changeLanguage, languageList } = useTranslation();
   const [showLangMenu, setShowLangMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const handleRoleQuickSwitch = (role: 'user' | 'admin') => {
     const updated = auth.switchRole(role);
@@ -60,13 +63,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-50 w-full backdrop-blur-xl border-b border-[#C9C1B1]/75 dark:border-[#FFB162]/20 bg-[#EEE9DF]/95 dark:bg-[#1B2632]/95 text-[#1B2632] dark:text-[#EEE9DF] transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4 lg:gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
         {/* Zone 1: Official Kronberg Emblem Logo */}
         <button
           onClick={() => onNavigate('home')}
-          className="flex items-center gap-3 text-left focus:outline-none group shrink-0 cursor-pointer"
+          className="flex items-center gap-2 sm:gap-3 text-left focus:outline-none group shrink-0 cursor-pointer"
         >
-          <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-md shadow-[#1B2632]/20 shrink-0 transition-transform group-hover:scale-105">
+          <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-md shadow-[#1B2632]/20 shrink-0 transition-transform group-hover:scale-105">
             <img
               src={crestImage}
               alt="Kronberg Capital Group Crest"
@@ -74,13 +77,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               referrerPolicy="no-referrer"
             />
           </div>
-          <span className="font-display text-lg sm:text-xl tracking-wider font-bold gold-gradient-text whitespace-nowrap shrink-0">
+          <span className="font-display text-sm min-[380px]:text-base sm:text-xl tracking-wider font-bold gold-gradient-text whitespace-nowrap shrink-0">
             KRONBERG
           </span>
         </button>
 
         {/* Zone 2: Navigation Links (Single-line whitespace-nowrap) */}
-        <nav className="hidden md:flex items-center gap-4 lg:gap-5 text-xs lg:text-sm font-medium">
+        <nav className="hidden 2xl:flex items-center gap-4 lg:gap-5 text-xs lg:text-sm font-medium">
           <button
             onClick={() => onNavigate('home')}
             className={`whitespace-nowrap shrink-0 transition-colors py-1 cursor-pointer ${
@@ -171,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Zone 3: Actions & Controls */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Language Selector Dropdown */}
           <div className="relative">
             <button
@@ -233,8 +236,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* User Auth / Profile */}
+          <button
+            type="button"
+            onClick={() => setShowMobileMenu((open) => !open)}
+            className="2xl:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#C9C1B1] dark:border-[#FFB162]/30 bg-[#FAF7F2] dark:bg-[#2C3B4D] text-[#1B2632] dark:text-[#EEE9DF]"
+            aria-label={showMobileMenu ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={showMobileMenu}
+          >
+            {showMobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+
           {currentUser ? (
-            <div className="relative">
+            <div className="relative hidden 2xl:block">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[#C9C1B1] dark:border-[#FFB162]/35 hover:border-[#FFB162] bg-[#FAF7F2] dark:bg-[#2C3B4D] text-xs font-medium text-[#1B2632] dark:text-[#EEE9DF] transition-all cursor-pointer whitespace-nowrap shrink-0"
@@ -331,7 +344,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden 2xl:flex items-center gap-2 shrink-0">
               <button
                 onClick={() => onOpenAuth('login')}
                 className="px-3 py-2 text-xs font-semibold text-[#1B2632] dark:text-[#EEE9DF] hover:text-[#A35139] dark:hover:text-[#FFB162] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -349,63 +362,38 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Navigation Strip */}
-      <nav className="md:hidden border-t border-[#C9C1B1]/60 dark:border-[#FFB162]/15 px-4 py-2 flex items-center gap-5 overflow-x-auto no-scrollbar text-xs font-medium">
-        <button
-          onClick={() => onNavigate('home')}
-          className={`whitespace-nowrap shrink-0 ${currentView === 'home' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-        >
-          {t.nav.home}
-        </button>
-        <button
-          onClick={() => onNavigate('categories')}
-          className={`whitespace-nowrap shrink-0 ${currentView === 'categories' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-        >
-          {t.nav.opportunities}
-        </button>
-        <button
-          onClick={() => onNavigate('markets')}
-          className={`whitespace-nowrap shrink-0 ${currentView === 'markets' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-        >
-          {t.nav.markets}
-        </button>
-        <button
-          onClick={() => onNavigate('tools')}
-          className={`whitespace-nowrap shrink-0 ${currentView === 'tools' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-        >
-          {t.nav.tools}
-        </button>
-        <button
-          onClick={() => onNavigate('news')}
-          className={`whitespace-nowrap shrink-0 ${currentView === 'news' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-        >
-          {t.nav.news || 'Intelligence'}
-        </button>
-        <button
-          onClick={() => onNavigate('managed')}
-          className={`whitespace-nowrap shrink-0 flex items-center gap-1 ${currentView === 'managed' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-        >
-          {!currentUser && <Lock className="w-3 h-3 text-[#A35139] dark:text-[#FFB162]" />}
-          <span>{t.nav.managed || 'Index Funds'}</span>
-        </button>
-        {currentUser && (
-          <button
-            onClick={() => onNavigate('dashboard')}
-            className={`whitespace-nowrap shrink-0 ${currentView === 'dashboard' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-          >
-            {t.nav.dashboard}
-          </button>
-        )}
-        {currentUser?.role === 'admin' && (
-          <button
-            onClick={() => onNavigate('admin')}
-            className={`whitespace-nowrap shrink-0 flex items-center gap-1 ${currentView === 'admin' ? 'text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1]'}`}
-          >
-            <Shield className="w-3 h-3 text-[#A35139] dark:text-[#FFB162]" />
-            <span>{t.nav.admin}</span>
-          </button>
-        )}
-      </nav>
+      {showMobileMenu && (
+        <nav className="2xl:hidden border-t border-[#C9C1B1]/60 dark:border-[#FFB162]/15 px-4 py-3 bg-[#EEE9DF] dark:bg-[#1B2632] text-xs font-medium">
+          <div className="grid grid-cols-2 gap-1.5">
+            {([
+              ['home', t.nav.home], ['categories', t.nav.opportunities], ['markets', t.nav.markets],
+              ['tools', t.nav.tools], ['news', t.nav.news || 'Intelligence'], ['managed', t.nav.managed || 'Index Funds'],
+              ...(currentUser ? [['dashboard', t.nav.dashboard] as const] : []),
+              ...(currentUser?.role === 'admin' ? [['admin', t.nav.admin] as const] : []),
+            ] as const).map(([view, label]) => (
+              <button
+                key={view}
+                onClick={() => { onNavigate(view); setShowMobileMenu(false); }}
+                className={`text-left px-3 py-2.5 rounded-lg ${currentView === view ? 'bg-[#FFB162]/20 text-[#A35139] dark:text-[#FFB162] font-semibold' : 'text-[#2C3B4D] dark:text-[#C9C1B1] hover:bg-[#DDD6C7] dark:hover:bg-[#2C3B4D]'}`}
+              >
+                {view === 'managed' && !currentUser && <Lock className="inline w-3 h-3 mr-1.5" />}
+                {view === 'admin' && <Shield className="inline w-3 h-3 mr-1.5" />}
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 pt-3 border-t border-[#C9C1B1]/60 dark:border-[#FFB162]/15 flex gap-2">
+            {currentUser ? (
+              <button onClick={() => void handleLogout()} className="w-full px-3 py-2.5 rounded-lg text-left text-red-700 dark:text-red-300">{t.nav.logout}</button>
+            ) : (
+              <>
+                <button onClick={() => { setShowMobileMenu(false); onOpenAuth('login'); }} className="flex-1 px-3 py-2.5 rounded-lg border border-[#C9C1B1] dark:border-[#FFB162]/25">{t.nav.login}</button>
+                <button onClick={() => { setShowMobileMenu(false); onOpenAuth('register'); }} className="flex-1 px-3 py-2.5 rounded-lg bg-gradient-to-r from-[#FFB162] to-[#D97F43] font-semibold">{t.nav.register}</button>
+              </>
+            )}
+          </div>
+        </nav>
+      )}
     </header>
   );
 };

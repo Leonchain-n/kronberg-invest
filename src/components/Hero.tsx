@@ -99,9 +99,9 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onExplore }) => {
           {/* Left Column: Editorial Proposition */}
           <div className="lg:col-span-7 flex flex-col justify-center space-y-8 animate-fade-up">
             {/* Editorial Kicker */}
-            <div className="flex items-center gap-2 text-xs font-medium tracking-widest text-[#A35139] dark:text-[#FFB162] uppercase font-sans">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-xs font-medium tracking-widest text-[#A35139] dark:text-[#FFB162] uppercase font-sans">
               <span>{tr('Kronberg Capital Group')}</span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
               <span>{tr('Established 2008 · Multi-Asset Standard')}</span>
             </div>
 
@@ -118,10 +118,10 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onExplore }) => {
             </p>
 
             {/* CTA Controls */}
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-2">
               <button
                 onClick={onGetStarted}
-                className="px-7 py-3.5 rounded-lg text-sm font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] hover:brightness-110 shadow-lg shadow-[#FFB162]/25 transition-all flex items-center gap-2 group whitespace-nowrap cursor-pointer active:scale-[0.99]"
+                className="w-full sm:w-auto justify-center px-7 py-3.5 rounded-lg text-sm font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] hover:brightness-110 shadow-lg shadow-[#FFB162]/25 transition-all flex items-center gap-2 group whitespace-nowrap cursor-pointer active:scale-[0.99]"
               >
                 <span>{t.hero.getStarted}</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -129,7 +129,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onExplore }) => {
 
               <button
                 onClick={onExplore}
-                className="px-6 py-3.5 rounded-lg text-sm font-semibold text-[#1B2632] dark:text-[#EEE9DF] bg-[#FAF7F2] dark:bg-[#2C3B4D] hover:bg-[#DDD6C7] dark:hover:bg-[#37495F] border border-[#C9C1B1] dark:border-[#FFB162]/35 hover:border-[#FFB162] transition-all whitespace-nowrap cursor-pointer active:scale-[0.99]"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-lg text-sm font-semibold text-[#1B2632] dark:text-[#EEE9DF] bg-[#FAF7F2] dark:bg-[#2C3B4D] hover:bg-[#DDD6C7] dark:hover:bg-[#37495F] border border-[#C9C1B1] dark:border-[#FFB162]/35 hover:border-[#FFB162] transition-all whitespace-nowrap cursor-pointer active:scale-[0.99]"
               >
                 {t.hero.explore}
               </button>

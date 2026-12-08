@@ -374,8 +374,8 @@ export const InvestmentCategoriesSection: React.FC<InvestmentCategoriesSectionPr
 
         {/* Opportunities Listed Under this Category */}
         <div className="space-y-6 pt-4">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xl font-display font-semibold text-[#1B2632] dark:text-[#EEE9DF]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4">
+            <h4 className="text-lg sm:text-xl font-display font-semibold text-[#1B2632] dark:text-[#EEE9DF]">
               {tr('Available Subscriptions')}
             </h4>
             <span className="text-xs text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80 font-mono">

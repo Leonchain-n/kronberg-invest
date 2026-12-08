@@ -24,6 +24,18 @@
     font-family: var(--font-sans);
   }
 
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   h1, h2, h3, h4, h5, h6, .font-display {
     font-family: var(--font-sans);
     letter-spacing: -0.025em;
@@ -32,6 +44,13 @@
   .font-tabular {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 639px) {
+    h1, h2, h3, h4, h5, h6 {
+      overflow-wrap: anywhere;
+      text-wrap: pretty;
+    }
   }
 }
 
