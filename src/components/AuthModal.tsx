@@ -244,7 +244,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="text-center space-y-2 mb-6">
           <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 mx-auto mb-3 shadow-lg">
             <img
-              src="/src/assets/images/kronberg_crest_emblem_1796172451052.jpg"
+              src="/assets/images/kronberg_crest_emblem_1796172451052.jpg"
               alt="Kronberg Capital Group Crest"
               className="w-full h-full object-cover scale-110"
               referrerPolicy="no-referrer"

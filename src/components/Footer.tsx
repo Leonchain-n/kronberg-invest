@@ -36,7 +36,7 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-md shrink-0">
                 <img
-                  src="/src/assets/images/kronberg_crest_emblem_1796172451052.jpg"
+                  src="/assets/images/kronberg_crest_emblem_1796172451052.jpg"
                   alt="Kronberg Capital Group Crest"
                   className="w-full h-full object-cover scale-110"
                   referrerPolicy="no-referrer"

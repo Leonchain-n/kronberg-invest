@@ -168,7 +168,7 @@ export const NewsTerminal: React.FC<NewsTerminalProps> = ({
                 src={
                   selectedCategory !== 'all' && CATEGORY_IMAGE_MAP[selectedCategory as AssetCategory]
                     ? CATEGORY_IMAGE_MAP[selectedCategory as AssetCategory]
-                    : '/src/assets/images/news_intelligence_briefing_1796173915604.jpg'
+                    : '/assets/images/news_intelligence_briefing_1796173915604.jpg'
                 }
                 alt="Kronberg Institutional Market Intelligence Briefing"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

@@ -21,7 +21,7 @@ const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
     year: '2008',
     title: 'The Foundation',
-    image: '/src/assets/images/nordic_pine_forestry_1796174577019.jpg',
+    image: '/assets/images/nordic_pine_forestry_1796174577019.jpg',
     imageLabel: 'Nordic Timber & Real Estate Origins',
     description:
       "Kronberg's journey began with investments in real estate and timber. These foundational sectors provided the starting point for the company's approach to asset ownership, resource management, capital allocation and sustainable value creation.",
@@ -29,7 +29,7 @@ const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
     year: '2012',
     title: 'Expansion into Precious Metals',
-    image: '/src/assets/images/silver_platinum_bars_1796174577445.jpg',
+    image: '/assets/images/silver_platinum_bars_1796174577445.jpg',
     imageLabel: 'Allocated Bullion & Silver Bars',
     description:
       'Recognizing the enduring significance of tangible assets and commodities in global financial markets, the company broadened its investment interests to include gold and other precious metals. This represented an important step towards a more diversified investment portfolio.',
@@ -37,7 +37,7 @@ const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
     year: '2014',
     title: 'Entry into Global Equity Markets',
-    image: '/src/assets/images/equities_london_exchange_1796173914271.jpg',
+    image: '/assets/images/equities_london_exchange_1796173914271.jpg',
     imageLabel: 'London & Global Listed Equities',
     description:
       'As international financial markets continued to evolve, Kronberg expanded its investment activities into publicly traded equities and stock markets, exploring opportunities across established corporations, emerging businesses and major market sectors.',
@@ -45,7 +45,7 @@ const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
     year: '2015',
     title: 'Foreign Exchange Markets',
-    image: '/src/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
+    image: '/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
     imageLabel: 'Zurich Interbank FX Desk',
     description:
       'The company further broadened its market participation through foreign exchange (FOREX), opening exposure to international currency markets and the opportunities presented by global economic movements, monetary policies and currency valuations.',
@@ -53,7 +53,7 @@ const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
     year: '2018',
     title: 'Agricultural and Cannabis-Related Markets',
-    image: '/src/assets/images/renewable_solar_agritech_1796174579360.jpg',
+    image: '/assets/images/renewable_solar_agritech_1796174579360.jpg',
     imageLabel: 'Regulated Agri-Bio Glasshouse Estates',
     description:
       "With the expansion of regulated cannabis markets in several jurisdictions, Kronberg began exploring opportunities connected to the cannabis industry, alongside agricultural commodities and related commercial sectors. The company's approach recognizes the importance of operating within applicable legal and regulatory frameworks.",
@@ -61,7 +61,7 @@ const JOURNEY_MILESTONES: JourneyMilestone[] = [
   {
     year: '2020',
     title: 'Digital Assets and Cryptocurrency',
-    image: '/src/assets/images/digital_custody_vault_1796173198905.jpg',
+    image: '/assets/images/digital_custody_vault_1796173198905.jpg',
     imageLabel: 'Air-Gapped Swiss Digital Custody',
     description:
       "The rapid development of blockchain technology and the growing recognition of digital assets marked another significant chapter in the company's evolution. Kronberg expanded its investment interests into cryptocurrency markets, including established digital assets and emerging blockchain-related opportunities.",
@@ -99,7 +99,7 @@ const SECTOR_GALLERY: SectorPhotoItem[] = [
     title: 'Sustainable Timber & Forestry',
     sector: 'FSC Commercial Sylviculture',
     yearLink: '2008',
-    image: '/src/assets/images/category_timberland_1796173463846.jpg',
+    image: '/assets/images/category_timberland_1796173463846.jpg',
     caption: 'Natural Pacific Northwest and Nordic evergreen estates compounding timber value and verified carbon offsets.',
   },
   {
@@ -107,7 +107,7 @@ const SECTOR_GALLERY: SectorPhotoItem[] = [
     title: 'Prime European Real Estate',
     sector: 'Commercial & Mixed-Use Towers',
     yearLink: '2008',
-    image: '/src/assets/images/category_real_estate_1796173461337.jpg',
+    image: '/assets/images/category_real_estate_1796173461337.jpg',
     caption: 'Gateway commercial towers and urban residential developments across London, Zurich, and global hubs.',
   },
   {
@@ -115,7 +115,7 @@ const SECTOR_GALLERY: SectorPhotoItem[] = [
     title: 'Allocated Bullion & Copper',
     sector: 'LBMA Gold, Silver & Copper',
     yearLink: '2012',
-    image: '/src/assets/images/category_commodities_1796173461937.jpg',
+    image: '/assets/images/category_commodities_1796173461937.jpg',
     caption: 'Individually numbered physical 999.9 gold bullion, silver bars, and industrial electrification metals.',
   },
   {
@@ -131,7 +131,7 @@ const SECTOR_GALLERY: SectorPhotoItem[] = [
     title: 'Energy & Maritime Reserves',
     sector: 'Brent Crude · Natural Gas',
     yearLink: '2015',
-    image: '/src/assets/images/energy_crude_infrastructure_1796173916738.jpg',
+    image: '/assets/images/energy_crude_infrastructure_1796173916738.jpg',
     caption: 'Managed global energy futures and terminal infrastructure hedged against inflationary cycles.',
   },
   {
@@ -139,7 +139,7 @@ const SECTOR_GALLERY: SectorPhotoItem[] = [
     title: 'Licensed Medical Cultivation',
     sector: 'EU-GMP Pharmaceutical Facilities',
     yearLink: '2018',
-    image: '/src/assets/images/category_cannabis_1796173463785.jpg',
+    image: '/assets/images/category_cannabis_1796173463785.jpg',
     caption: 'Fully permitted sterile cultivation facilities supplying licensed European medical distributors.',
   },
   {
@@ -147,7 +147,7 @@ const SECTOR_GALLERY: SectorPhotoItem[] = [
     title: 'Private Family & Institutional Advisory',
     sector: 'Multi-Generational Custody',
     yearLink: '2020',
-    image: '/src/assets/images/family_legacy_wealth_1796173914952.jpg',
+    image: '/assets/images/family_legacy_wealth_1796173914952.jpg',
     caption: 'Long-horizon capital preservation designed for endowments, trusts, and private family offices.',
   },
 ];
@@ -414,7 +414,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         <div className="card-interactive rounded-2xl overflow-hidden bg-[#FAF7F2] dark:bg-[#1B2632] border border-[#C9C1B1]/75 dark:border-[#FFB162]/25 grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-md">
           <div className="lg:col-span-5 relative min-h-[260px] bg-[#141D26] overflow-hidden group">
             <img
-              src="/src/assets/images/news_intelligence_briefing_1796173915604.jpg"
+              src="/assets/images/news_intelligence_briefing_1796173915604.jpg"
               alt="Kronberg Macro Research and Investment Strategy Room"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
@@ -451,7 +451,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <div className="card-interactive rounded-2xl overflow-hidden bg-[#FAF7F2] dark:bg-[#1B2632] border border-[#C9C1B1]/75 dark:border-[#FFB162]/25 flex flex-col group shadow-sm">
             <div className="relative h-48 overflow-hidden bg-[#141D26]">
               <img
-                src="/src/assets/images/london_canalside_financial_1796174579061.jpg"
+                src="/assets/images/london_canalside_financial_1796174579061.jpg"
                 alt="London Global Financial Skyline Vision"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -472,7 +472,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <div className="card-interactive rounded-2xl overflow-hidden bg-[#FAF7F2] dark:bg-[#1B2632] border border-[#C9C1B1]/75 dark:border-[#FFB162]/25 flex flex-col group shadow-sm">
             <div className="relative h-48 overflow-hidden bg-[#141D26]">
               <img
-                src="/src/assets/images/zurich_commercial_tower_1796174576368.jpg"
+                src="/assets/images/zurich_commercial_tower_1796174576368.jpg"
                 alt="Zurich Financial District Operational Headquarters"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
@@ -496,7 +496,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 max-w-3xl">
             <div className="w-44 aspect-[3/2] rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-xl shrink-0">
               <img
-                src="/src/assets/images/kronberg_official_seal_1796172451993.jpg"
+                src="/assets/images/kronberg_official_seal_1796172451993.jpg"
                 alt="Kronberg Capital Group Official Gold Crest"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"

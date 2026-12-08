@@ -85,42 +85,42 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
         id: 'commodities',
         title: 'Physical Gold, Silver & Copper',
         subtitle: 'LBMA Bullion & Electrification Metals',
-        image: '/src/assets/images/category_commodities_1796173461937.jpg',
+        image: '/assets/images/category_commodities_1796173461937.jpg',
         caption: 'Allocated Zurich & London vault bullion paired with industrial grade-A copper cathodes.',
       },
       {
         id: 'energy',
         title: 'Energy & Maritime Commodities',
         subtitle: 'Brent Crude · Natural Gas · Terminals',
-        image: '/src/assets/images/energy_crude_infrastructure_1796173916738.jpg',
+        image: '/assets/images/energy_crude_infrastructure_1796173916738.jpg',
         caption: 'Managed global energy futures and refined crude supply logistics hedged against inflation.',
       },
       {
         id: 'timber',
         title: 'Sustainable Timber & Forestry',
         subtitle: 'FSC-Certified Carbon & Lumber Reserves',
-        image: '/src/assets/images/category_timberland_1796173463846.jpg',
+        image: '/assets/images/category_timberland_1796173463846.jpg',
         caption: 'Managed Douglas fir and Nordic forestry estates generating dual harvest and carbon yields.',
       },
       {
         id: 'cannabis',
         title: 'Licensed Medical Cultivation',
         subtitle: 'EU-GMP Pharmaceutical Bio Facilities',
-        image: '/src/assets/images/category_cannabis_1796173463785.jpg',
+        image: '/assets/images/category_cannabis_1796173463785.jpg',
         caption: 'Regulated pharmaceutical-grade medical cultivation supplying European healthcare distributors.',
       },
       {
         id: 'real_estate',
         title: 'Prime European Real Estate',
         subtitle: 'Gateway Commercial & Residential Towers',
-        image: '/src/assets/images/category_real_estate_1796173461337.jpg',
+        image: '/assets/images/category_real_estate_1796173461337.jpg',
         caption: 'Core income-producing towers in Zurich, London, and global financial hubs.',
       },
       {
         id: 'family_office',
         title: 'Private Family & Retirement Desk',
         subtitle: 'Multi-Generational Wealth Custody',
-        image: '/src/assets/images/family_legacy_wealth_1796173914952.jpg',
+        image: '/assets/images/family_legacy_wealth_1796173914952.jpg',
         caption: 'Dedicated custody structures designed for multi-year family endowments and pension reserves.',
       },
     ],
@@ -827,10 +827,10 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
                 type === 'personal'
                   ? '/assets/aistudio/WhatsApp_Image_2026-11-27_at_13.42.30_13e654d1.jpeg'
                   : type === 'joint'
-                  ? '/src/assets/images/zurich_commercial_tower_1796174576368.jpg'
+                  ? '/assets/images/zurich_commercial_tower_1796174576368.jpg'
                   : type === 'family'
-                  ? '/src/assets/images/family_legacy_wealth_1796173914952.jpg'
-                  : '/src/assets/images/london_canalside_financial_1796174579061.jpg';
+                  ? '/assets/images/family_legacy_wealth_1796173914952.jpg'
+                  : '/assets/images/london_canalside_financial_1796174579061.jpg';
               return (
                 <button
                   key={type}

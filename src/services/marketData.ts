@@ -710,46 +710,46 @@ export const INITIAL_ASSETS: AssetOpportunity[] = [
 
 // Fallback image map for categories (using our generated images!)
 export const CATEGORY_IMAGE_MAP: Record<AssetCategory, string> = {
-  stocks: '/src/assets/images/equities_london_exchange_1796173914271.jpg',
-  real_estate: '/src/assets/images/category_real_estate_1796173461337.jpg',
-  cannabis: '/src/assets/images/renewable_solar_agritech_1796174579360.jpg',
-  crypto: '/src/assets/images/digital_custody_vault_1796173198905.jpg',
-  forex: '/src/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
-  timber: '/src/assets/images/nordic_pine_forestry_1796174577019.jpg',
-  commodities: '/src/assets/images/category_commodities_1796173461937.jpg',
+  stocks: '/assets/images/equities_london_exchange_1796173914271.jpg',
+  real_estate: '/assets/images/category_real_estate_1796173461337.jpg',
+  cannabis: '/assets/images/renewable_solar_agritech_1796174579360.jpg',
+  crypto: '/assets/images/digital_custody_vault_1796173198905.jpg',
+  forex: '/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
+  timber: '/assets/images/nordic_pine_forestry_1796174577019.jpg',
+  commodities: '/assets/images/category_commodities_1796173461937.jpg',
 };
 
 const ASSET_PHOTO_BY_ID: Record<string, string> = {
   // Equities (4 distinct photos)
-  'eq-aapl': '/src/assets/images/semiconductor_cleanroom_1796174578470.jpg',
+  'eq-aapl': '/assets/images/semiconductor_cleanroom_1796174578470.jpg',
   'eq-msft': '/assets/aistudio/WhatsApp_Image_2026-11-27_at_17.45.01_7cb92b42.jpeg',
-  'eq-lvmh': '/src/assets/images/equities_london_exchange_1796173914271.jpg',
-  'eq-tsm': '/src/assets/images/london_canalside_financial_1796174579061.jpg',
+  'eq-lvmh': '/assets/images/equities_london_exchange_1796173914271.jpg',
+  'eq-tsm': '/assets/images/london_canalside_financial_1796174579061.jpg',
   // Real Estate (3 distinct photos)
-  're-mayfair': '/src/assets/images/category_real_estate_1796173461337.jpg',
-  're-zurich': '/src/assets/images/zurich_commercial_tower_1796174576368.jpg',
-  're-hudson': '/src/assets/images/family_legacy_wealth_1796173914952.jpg',
+  're-mayfair': '/assets/images/category_real_estate_1796173461337.jpg',
+  're-zurich': '/assets/images/zurich_commercial_tower_1796174576368.jpg',
+  're-hudson': '/assets/images/family_legacy_wealth_1796173914952.jpg',
   // Agricultural & Medical Cultivation (3 distinct photos)
-  'cn-curaleaf': '/src/assets/images/category_cannabis_1796173463785.jpg',
-  'cn-tilray': '/src/assets/images/renewable_solar_agritech_1796174579360.jpg',
-  'cn-green': '/src/assets/images/cannabis_grow_house_1796173196962.jpg',
+  'cn-curaleaf': '/assets/images/category_cannabis_1796173463785.jpg',
+  'cn-tilray': '/assets/images/renewable_solar_agritech_1796174579360.jpg',
+  'cn-green': '/assets/images/cannabis_grow_house_1796173196962.jpg',
   // Digital Assets (3 distinct photos)
-  'cr-btc': '/src/assets/images/digital_custody_vault_1796173198905.jpg',
-  'cr-eth': '/src/assets/images/semiconductor_cleanroom_1796174578470.jpg',
-  'cr-sol': '/src/assets/images/news_intelligence_briefing_1796173915604.jpg',
+  'cr-btc': '/assets/images/digital_custody_vault_1796173198905.jpg',
+  'cr-eth': '/assets/images/semiconductor_cleanroom_1796174578470.jpg',
+  'cr-sol': '/assets/images/news_intelligence_briefing_1796173915604.jpg',
   // Foreign Exchange (3 distinct photos)
-  'fx-eurusd': '/src/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
-  'fx-gbpusd': '/src/assets/images/london_canalside_financial_1796174579061.jpg',
-  'fx-usdjpy': '/src/assets/images/hero_wealth_management_1796173459248.jpg',
+  'fx-eurusd': '/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
+  'fx-gbpusd': '/assets/images/london_canalside_financial_1796174579061.jpg',
+  'fx-usdjpy': '/assets/images/hero_wealth_management_1796173459248.jpg',
   // Timber & Forestry (3 distinct photos)
-  'tb-pnw': '/src/assets/images/category_timberland_1796173463846.jpg',
-  'tb-nordic': '/src/assets/images/nordic_pine_forestry_1796174577019.jpg',
-  'tb-nzpine': '/src/assets/images/timber_forestry_natural_1796173196725.jpg',
+  'tb-pnw': '/assets/images/category_timberland_1796173463846.jpg',
+  'tb-nordic': '/assets/images/nordic_pine_forestry_1796174577019.jpg',
+  'tb-nzpine': '/assets/images/timber_forestry_natural_1796173196725.jpg',
   // Commodities & Bullion (4 distinct photos)
-  'cm-gold': '/src/assets/images/category_commodities_1796173461937.jpg',
-  'cm-silver': '/src/assets/images/silver_platinum_bars_1796174577445.jpg',
-  'cm-oil': '/src/assets/images/energy_crude_infrastructure_1796173916738.jpg',
-  'cm-copper': '/src/assets/images/precious_metals_commodities_1796173199508.jpg',
+  'cm-gold': '/assets/images/category_commodities_1796173461937.jpg',
+  'cm-silver': '/assets/images/silver_platinum_bars_1796174577445.jpg',
+  'cm-oil': '/assets/images/energy_crude_infrastructure_1796173916738.jpg',
+  'cm-copper': '/assets/images/precious_metals_commodities_1796173199508.jpg',
 };
 
 export function getAssetImage(asset: AssetOpportunity): string {
@@ -760,61 +760,61 @@ export function getAssetImage(asset: AssetOpportunity): string {
   const title = (asset.name || '').toLowerCase();
   if (asset.category === 'commodities') {
     if (sym.includes('BRENT') || sym.includes('OIL') || sym.includes('NGAS') || title.includes('crude') || title.includes('gas') || title.includes('energy')) {
-      return '/src/assets/images/energy_crude_infrastructure_1796173916738.jpg';
+      return '/assets/images/energy_crude_infrastructure_1796173916738.jpg';
     }
     if (sym.includes('XAG') || sym.includes('XPT') || title.includes('silver') || title.includes('platinum')) {
-      return '/src/assets/images/silver_platinum_bars_1796174577445.jpg';
+      return '/assets/images/silver_platinum_bars_1796174577445.jpg';
     }
-    return '/src/assets/images/category_commodities_1796173461937.jpg';
+    return '/assets/images/category_commodities_1796173461937.jpg';
   }
-  return CATEGORY_IMAGE_MAP[asset.category] || '/src/assets/images/hero_wealth_management_1796173459248.jpg';
+  return CATEGORY_IMAGE_MAP[asset.category] || '/assets/images/hero_wealth_management_1796173459248.jpg';
 }
 
 const NEWS_PHOTO_POOLS: Record<AssetCategory, string[]> = {
   stocks: [
-    '/src/assets/images/equities_london_exchange_1796173914271.jpg',
-    '/src/assets/images/semiconductor_cleanroom_1796174578470.jpg',
+    '/assets/images/equities_london_exchange_1796173914271.jpg',
+    '/assets/images/semiconductor_cleanroom_1796174578470.jpg',
     '/assets/aistudio/WhatsApp_Image_2026-11-27_at_17.45.01_7cb92b42.jpeg',
-    '/src/assets/images/london_canalside_financial_1796174579061.jpg',
+    '/assets/images/london_canalside_financial_1796174579061.jpg',
   ],
   real_estate: [
-    '/src/assets/images/category_real_estate_1796173461337.jpg',
-    '/src/assets/images/zurich_commercial_tower_1796174576368.jpg',
-    '/src/assets/images/real_estate_luxury_1796173196612.jpg',
-    '/src/assets/images/family_legacy_wealth_1796173914952.jpg',
+    '/assets/images/category_real_estate_1796173461337.jpg',
+    '/assets/images/zurich_commercial_tower_1796174576368.jpg',
+    '/assets/images/real_estate_luxury_1796173196612.jpg',
+    '/assets/images/family_legacy_wealth_1796173914952.jpg',
   ],
   cannabis: [
-    '/src/assets/images/category_cannabis_1796173463785.jpg',
-    '/src/assets/images/renewable_solar_agritech_1796174579360.jpg',
-    '/src/assets/images/cannabis_grow_house_1796173196962.jpg',
+    '/assets/images/category_cannabis_1796173463785.jpg',
+    '/assets/images/renewable_solar_agritech_1796174579360.jpg',
+    '/assets/images/cannabis_grow_house_1796173196962.jpg',
   ],
   crypto: [
-    '/src/assets/images/digital_custody_vault_1796173198905.jpg',
-    '/src/assets/images/semiconductor_cleanroom_1796174578470.jpg',
-    '/src/assets/images/news_intelligence_briefing_1796173915604.jpg',
+    '/assets/images/digital_custody_vault_1796173198905.jpg',
+    '/assets/images/semiconductor_cleanroom_1796174578470.jpg',
+    '/assets/images/news_intelligence_briefing_1796173915604.jpg',
   ],
   forex: [
-    '/src/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
-    '/src/assets/images/london_canalside_financial_1796174579061.jpg',
-    '/src/assets/images/hero_wealth_management_1796173459248.jpg',
+    '/assets/images/forex_zurich_currency_desk_1796173913001.jpg',
+    '/assets/images/london_canalside_financial_1796174579061.jpg',
+    '/assets/images/hero_wealth_management_1796173459248.jpg',
   ],
   timber: [
-    '/src/assets/images/nordic_pine_forestry_1796174577019.jpg',
-    '/src/assets/images/category_timberland_1796173463846.jpg',
-    '/src/assets/images/timber_forestry_natural_1796173196725.jpg',
+    '/assets/images/nordic_pine_forestry_1796174577019.jpg',
+    '/assets/images/category_timberland_1796173463846.jpg',
+    '/assets/images/timber_forestry_natural_1796173196725.jpg',
   ],
   commodities: [
-    '/src/assets/images/category_commodities_1796173461937.jpg',
-    '/src/assets/images/silver_platinum_bars_1796174577445.jpg',
-    '/src/assets/images/energy_crude_infrastructure_1796173916738.jpg',
-    '/src/assets/images/precious_metals_commodities_1796173199508.jpg',
+    '/assets/images/category_commodities_1796173461937.jpg',
+    '/assets/images/silver_platinum_bars_1796174577445.jpg',
+    '/assets/images/energy_crude_infrastructure_1796173916738.jpg',
+    '/assets/images/precious_metals_commodities_1796173199508.jpg',
   ],
 };
 
 export function getNewsArticleImage(articleId: string, category: AssetCategory, index = 0): string {
   const pool = NEWS_PHOTO_POOLS[category];
   if (!pool || pool.length === 0) {
-    return '/src/assets/images/news_intelligence_briefing_1796173915604.jpg';
+    return '/assets/images/news_intelligence_briefing_1796173915604.jpg';
   }
   let hash = 0;
   for (let i = 0; i < articleId.length; i += 1) {

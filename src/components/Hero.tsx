@@ -13,7 +13,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'London Salon',
     badge: 'SEC / FCA / FINMA',
     title: 'Institutional Multi-Asset Reserve',
-    image: '/src/assets/images/hero_wealth_management_1796173459248.jpg',
+    image: '/assets/images/hero_wealth_management_1796173459248.jpg',
     caption: 'Private client advisory salon overlooking London’s financial core.',
   },
   {
@@ -21,7 +21,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Zurich District',
     badge: 'CORE REAL ESTATE',
     title: 'European Commercial Properties',
-    image: '/src/assets/images/zurich_commercial_tower_1796174576368.jpg',
+    image: '/assets/images/zurich_commercial_tower_1796174576368.jpg',
     caption: 'Income-yielding prime commercial landmarks in Zurich and gateway European hubs.',
   },
   {
@@ -29,7 +29,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Bullion & Silver',
     badge: 'LBMA 999.9',
     title: 'Allocated Gold & Silver Vaults',
-    image: '/src/assets/images/silver_platinum_bars_1796174577445.jpg',
+    image: '/assets/images/silver_platinum_bars_1796174577445.jpg',
     caption: 'Audited physical fine bullion bars and industrial electrification metals.',
   },
   {
@@ -37,7 +37,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Thames Liquidity',
     badge: 'CLS INTERBANK',
     title: 'Sovereign Currency & Markets',
-    image: '/src/assets/images/london_canalside_financial_1796174579061.jpg',
+    image: '/assets/images/london_canalside_financial_1796174579061.jpg',
     caption: 'Continuous multi-currency clearing and macro execution across London and Zurich.',
   },
   {
@@ -45,7 +45,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Nordic Forestry',
     badge: 'FSC ARTICLE 9',
     title: 'Sustainable Timberland Estates',
-    image: '/src/assets/images/nordic_pine_forestry_1796174577019.jpg',
+    image: '/assets/images/nordic_pine_forestry_1796174577019.jpg',
     caption: 'Managed Scandinavian pine estates compounding biological lumber and carbon value.',
   },
   {
@@ -53,7 +53,7 @@ const HERO_SHOWCASE_SCENES = [
     label: 'Tech Compute',
     badge: 'GLOBAL EQUITIES',
     title: 'High-Conviction Equity Leaders',
-    image: '/src/assets/images/semiconductor_cleanroom_1796174578470.jpg',
+    image: '/assets/images/semiconductor_cleanroom_1796174578470.jpg',
     caption: 'Direct institutional clearing across flagship semiconductor and global enterprise leaders.',
   },
 ];
@@ -187,7 +187,7 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onExplore }) => {
               {/* Top-left Official Crest Seal */}
               <div className="absolute top-4 left-4 rounded-xl overflow-hidden bg-[#1B2632]/95 border border-[#FFB162]/55 shadow-xl w-32 sm:w-36 aspect-[3/2] z-10">
                 <img
-                  src="/src/assets/images/kronberg_official_seal_1796172451993.jpg"
+                  src="/assets/images/kronberg_official_seal_1796172451993.jpg"
                   alt="Kronberg Capital Group Official Crest"
                   className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"

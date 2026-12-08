@@ -1456,10 +1456,10 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   {[
-                    { label: 'Silver & Gold', img: '/src/assets/images/silver_platinum_bars_1796174577445.jpg' },
-                    { label: 'Energy & Crude', img: '/src/assets/images/energy_crude_infrastructure_1796173916738.jpg' },
-                    { label: 'Nordic Forestry', img: '/src/assets/images/nordic_pine_forestry_1796174577019.jpg' },
-                    { label: 'Zurich Real Assets', img: '/src/assets/images/zurich_commercial_tower_1796174576368.jpg' },
+                    { label: 'Silver & Gold', img: '/assets/images/silver_platinum_bars_1796174577445.jpg' },
+                    { label: 'Energy & Crude', img: '/assets/images/energy_crude_infrastructure_1796173916738.jpg' },
+                    { label: 'Nordic Forestry', img: '/assets/images/nordic_pine_forestry_1796174577019.jpg' },
+                    { label: 'Zurich Real Assets', img: '/assets/images/zurich_commercial_tower_1796174576368.jpg' },
                   ].map((desk) => (
                     <div key={desk.label} className="card-interactive rounded-xl overflow-hidden border border-[#C9C1B1]/60 dark:border-[#FFB162]/20 bg-[#EEE9DF] dark:bg-[#141D26] group">
                       <div className="h-16 w-full overflow-hidden bg-[#141D26]">

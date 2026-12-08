@@ -423,7 +423,7 @@ export const FinancialTools: React.FC<FinancialToolsProps> = ({
             <div className="lg:col-span-7 p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/75 dark:border-[#FFB162]/25 space-y-6 shadow-sm dark:shadow-none">
               <div className="relative h-40 rounded-xl overflow-hidden bg-[#141D26] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
                 <img
-                  src="/src/assets/images/family_legacy_wealth_1796173914952.jpg"
+                  src="/assets/images/family_legacy_wealth_1796173914952.jpg"
                   alt="Kronberg Private Family Office Architecture"
                   className="w-full h-full object-cover"
                 />
