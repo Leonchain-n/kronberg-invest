@@ -95,7 +95,8 @@ export const auth = {
   },
   async completePasswordReset(newPassword: string) {
     if (newPassword.length < 8) return { success: false, error: 'Password must contain at least 8 characters.' };
-    const result: any = await authClient.resetPassword({ newPassword });
+    const token = new URLSearchParams(window.location.search).get('token') || '';
+    const result: any = await authClient.resetPassword({ newPassword, token });
     return result.error ? { success: false, error: errorMessage(result) } : { success: true };
   },
   async logout() { if (isNeonConfigured) await authClient.signOut(); storage.setCurrentUser(null); window.dispatchEvent(new CustomEvent('kronberg:auth-changed')); },

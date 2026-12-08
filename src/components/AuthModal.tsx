@@ -221,8 +221,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const user = await auth.getCurrentSessionUser();
       if (user) {
         onSuccess(user);
+        onClose();
+      } else {
+        window.history.replaceState({}, '', window.location.pathname);
+        setTab('login');
+        setSuccessMsg('Password updated. Sign in with your new password.');
       }
-      onClose();
     } finally {
       setIsLoading(false);
     }

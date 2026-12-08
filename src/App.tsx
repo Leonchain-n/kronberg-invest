@@ -60,6 +60,10 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
+    if (new URLSearchParams(window.location.search).has('token')) {
+      setAuthModalConfig({ isOpen: true, initialTab: 'resetPassword' });
+    }
+
     void refreshAssets();
 
     if (isNeonConfigured) {

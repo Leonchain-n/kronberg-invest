@@ -1,4 +1,4 @@
-import { isNeonConfigured } from './auth-client';
+import { isNeonConfigured as authConfigured } from './auth-client';
 
 type QueryFilter = { column: string; value: unknown };
 type QueryPayload = { table: string; action: string; columns?: string; payload?: unknown; conflict?: string; filters?: QueryFilter[]; sort?: { column: string; ascending: boolean }; limit?: number; single?: 'single' | 'maybe'; count?: boolean; head?: boolean };
@@ -36,7 +36,6 @@ const neonClient = {
   rpc: (name: string, args?: Record<string, unknown>) => neonRequest('/api/db/rpc', { name, args: args || {} }),
 };
 
-// Kept as a compatibility name while existing UI data calls move to the Neon-backed API.
-export const isSupabaseConfigured = isNeonConfigured;
-export const supabase = isNeonConfigured ? neonClient as any : null;
+export const isNeonConfigured = authConfigured;
+export const neon = authConfigured ? neonClient as any : null;
 export async function getAccessToken(): Promise<string | null> { return null; }

@@ -10,7 +10,7 @@ import {
   IndexFundAccountType,
 } from '../types';
 import { INITIAL_ASSETS } from './marketData';
-import { supabase, isSupabaseConfigured, getAccessToken } from '../lib/neon-client';
+import { neon, isNeonConfigured, getAccessToken } from '../lib/neon-client';
 
 const USERS_KEY = 'aureus_users_v2';
 const CURRENT_USER_KEY = 'aureus_current_user_v2';
@@ -417,7 +417,7 @@ export const storage = {
   },
 
   getCurrentUser(): User | null {
-    if (isSupabaseConfigured) return null;
+    if (isNeonConfigured) return null;
     const raw = localStorage.getItem(CURRENT_USER_KEY);
     if (!raw) return null;
     try {
@@ -714,7 +714,7 @@ export const storage = {
   // ASYNC NEON DATABASE OPERATIONS (Automatic Fallback to Local Mode if Unconfigured)
   // ==========================================================================
   async fetchAssets(): Promise<AssetOpportunity[]> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return this.getAssets();
     }
     try {
@@ -725,7 +725,7 @@ export const storage = {
           return payload.assets;
         }
       }
-      const { data, error } = await supabase.from('assets').select('*').order('id');
+      const { data, error } = await neon.from('assets').select('*').order('id');
       if (error || !data || data.length === 0) {
         return INITIAL_ASSETS;
       }
@@ -736,10 +736,10 @@ export const storage = {
   },
 
   async fetchHoldings(userId: string): Promise<PortfolioHolding[]> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return this.getHoldings(userId);
     }
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('portfolio_holdings')
       .select('*')
       .eq('user_id', userId)
@@ -750,10 +750,10 @@ export const storage = {
   },
 
   async fetchTransactions(userId: string): Promise<Transaction[]> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return this.getTransactions(userId);
     }
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('transactions')
       .select('*')
       .eq('user_id', userId)
@@ -764,10 +764,10 @@ export const storage = {
   },
 
   async fetchNotifications(userId: string): Promise<NotificationItem[]> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return this.getNotifications(userId);
     }
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('notifications')
       .select('*')
       .eq('user_id', userId)
@@ -778,10 +778,10 @@ export const storage = {
   },
 
   async fetchManagedContracts(userId: string): Promise<ManagedInvestmentContract[]> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return this.getManagedContracts(userId);
     }
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('managed_contracts')
       .select('*')
       .eq('user_id', userId)
@@ -792,10 +792,10 @@ export const storage = {
   },
 
   async fetchAnnouncementsAsync(): Promise<AnnouncementItem[]> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return this.getAnnouncements();
     }
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from('announcements')
       .select('*')
       .order('created_at', { ascending: false });
@@ -804,11 +804,11 @@ export const storage = {
   },
 
   async markNotificationReadAsync(id: string): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       this.markNotificationRead(id);
       return;
     }
-    await supabase.from('notifications').update({ read: true }).eq('id', id);
+    await neon.from('notifications').update({ read: true }).eq('id', id);
   },
 
   async executeDeposit(
@@ -820,7 +820,7 @@ export const storage = {
       return { success: false, error: 'Deposit amount must be positive.' };
     }
 
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const refCode = `DEP-${Date.now().toString().slice(-6)}-VAULT`;
       const tx = this.addTransaction({
         userId: user.id,
@@ -835,7 +835,7 @@ export const storage = {
       return { success: true, user, transaction: tx };
     }
 
-    const { data: txData, error } = await supabase.rpc('execute_deposit', {
+    const { data: txData, error } = await neon.rpc('execute_deposit', {
       p_amount: Number(amount.toFixed(2)),
       p_method: method,
     });
@@ -844,7 +844,7 @@ export const storage = {
       return { success: false, error: error?.message || 'Deposit execution failed.' };
     }
 
-    const { data: profileRow } = await supabase
+    const { data: profileRow } = await neon
       .from('profiles')
       .select('*')
       .eq('id', user.id)
@@ -869,7 +869,7 @@ export const storage = {
       return { success: false, error: 'Insufficient available cash balance.' };
     }
 
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const pendingOut = this.getTransactions(user.id)
         .filter((t) => t.type === 'withdrawal' && t.status === 'pending')
         .reduce((s, t) => s + t.amount, 0);
@@ -890,7 +890,7 @@ export const storage = {
       return { success: true, user, transaction: tx };
     }
 
-    const { data: txData, error } = await supabase.rpc('execute_withdrawal', {
+    const { data: txData, error } = await neon.rpc('execute_withdrawal', {
       p_amount: Number(amount.toFixed(2)),
       p_bank: bank,
     });
@@ -899,7 +899,7 @@ export const storage = {
       return { success: false, error: error?.message || 'Withdrawal execution failed.' };
     }
 
-    const { data: profileRow } = await supabase
+    const { data: profileRow } = await neon
       .from('profiles')
       .select('*')
       .eq('id', user.id)
@@ -917,7 +917,7 @@ export const storage = {
     asset: AssetOpportunity,
     amount: number
   ): Promise<{ success: boolean; user?: User; transaction?: Transaction; error?: string }> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const calculatedUnits = amount / asset.price;
       const updatedUser: User = {
         ...user,
@@ -983,7 +983,7 @@ export const storage = {
     // Ensure catalog is seeded in Neon before running the atomic database function
     await fetch('/api/assets').catch(() => null);
 
-    const { data: txData, error } = await supabase.rpc('execute_asset_order', {
+    const { data: txData, error } = await neon.rpc('execute_asset_order', {
       p_asset_id: asset.id,
       p_amount: Number(amount.toFixed(2)),
     });
@@ -992,7 +992,7 @@ export const storage = {
       return { success: false, error: error?.message || 'Trade execution failed.' };
     }
 
-    const { data: profileRow } = await supabase
+    const { data: profileRow } = await neon
       .from('profiles')
       .select('*')
       .eq('id', user.id)
@@ -1020,7 +1020,7 @@ export const storage = {
       eurToUsdRate: number;
     }
   ): Promise<{ success: boolean; user?: User; contract?: ManagedInvestmentContract; error?: string }> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const refCode = `IDX-${Date.now().toString().slice(-6)}-${params.accountType.toUpperCase()}`;
       const updatedUser: User = {
         ...user,
@@ -1061,7 +1061,7 @@ export const storage = {
       return { success: true, user: updatedUser, contract: newContract };
     }
 
-    const { data: contractData, error } = await supabase.rpc('execute_managed_contract', {
+    const { data: contractData, error } = await neon.rpc('execute_managed_contract', {
       p_account_type: params.accountType,
       p_tier_name: params.tierName,
       p_plan_title: params.planTitle,
@@ -1077,7 +1077,7 @@ export const storage = {
       return { success: false, error: error?.message || 'Managed contract allocation failed.' };
     }
 
-    const { data: profileRow } = await supabase
+    const { data: profileRow } = await neon
       .from('profiles')
       .select('*')
       .eq('id', user.id)
@@ -1096,7 +1096,7 @@ export const storage = {
       return { success: false, error: 'Please enter a brief outline of your advisory inquiry.' };
     }
 
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const current = this.getCurrentUser();
       if (current) {
         this.addAuditLog(current.email, 'ADVISORY_INQUIRY', trimmed.slice(0, 120));
@@ -1135,7 +1135,7 @@ export const storage = {
     managedContracts: ManagedInvestmentContract[];
     warning?: string;
   }> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       return {
         users: this.getUsers(),
         assets: this.getAssets(),
@@ -1182,13 +1182,13 @@ export const storage = {
 
     // Fallback: Neon-backed query API for approved administrator sessions.
     const [profilesRes, assetsRes, txRes, ancRes, auditRes, holdingsRes, contractsRes] = await Promise.all([
-      supabase.from('profiles').select('*').order('created_at', { ascending: false }),
-      supabase.from('assets').select('*').order('id', { ascending: true }),
-      supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(300),
-      supabase.from('announcements').select('*').order('created_at', { ascending: false }),
-      supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
-      supabase.from('portfolio_holdings').select('*').order('last_updated', { ascending: false }),
-      supabase.from('managed_contracts').select('*').order('start_date', { ascending: false }),
+      neon.from('profiles').select('*').order('created_at', { ascending: false }),
+      neon.from('assets').select('*').order('id', { ascending: true }),
+      neon.from('transactions').select('*').order('created_at', { ascending: false }).limit(300),
+      neon.from('announcements').select('*').order('created_at', { ascending: false }),
+      neon.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
+      neon.from('portfolio_holdings').select('*').order('last_updated', { ascending: false }),
+      neon.from('managed_contracts').select('*').order('start_date', { ascending: false }),
     ]);
 
     if (profilesRes.error) {
@@ -1215,7 +1215,7 @@ export const storage = {
     managedContracts: ManagedInvestmentContract[];
     notifications: NotificationItem[];
   }> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const target = this.getUsers().find((u) => u.id === userId);
       if (!target) {
         throw new Error('Investor account not found.');
@@ -1254,11 +1254,11 @@ export const storage = {
 
     // RLS fallback for admin inspection
     const [profileRes, holdingsRes, txRes, contractsRes, notifRes] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).single(),
-      supabase.from('portfolio_holdings').select('*').eq('user_id', userId).order('current_value', { ascending: false }),
-      supabase.from('transactions').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
-      supabase.from('managed_contracts').select('*').eq('user_id', userId).order('start_date', { ascending: false }),
-      supabase.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+      neon.from('profiles').select('*').eq('id', userId).single(),
+      neon.from('portfolio_holdings').select('*').eq('user_id', userId).order('current_value', { ascending: false }),
+      neon.from('transactions').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+      neon.from('managed_contracts').select('*').eq('user_id', userId).order('start_date', { ascending: false }),
+      neon.from('notifications').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
     ]);
 
     if (profileRes.error || !profileRes.data) {
@@ -1291,7 +1291,7 @@ export const storage = {
       createdAt: string;
     }>
   ): Promise<User> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const users = this.getUsers();
       const idx = users.findIndex((u) => u.id === userId);
       if (idx < 0) throw new Error('User not found.');
@@ -1364,7 +1364,7 @@ export const storage = {
       applyToBalance?: boolean;
     }
   ): Promise<Transaction> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const fullTx: Transaction = {
         id: `tx-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         userId,
@@ -1447,7 +1447,7 @@ export const storage = {
       notes: string | null;
     }>
   ): Promise<Transaction> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const txs = this.getTransactions();
       const idx = txs.findIndex((t) => t.id === txId);
       if (idx < 0) throw new Error('Transaction not found.');
@@ -1497,7 +1497,7 @@ export const storage = {
   },
 
   async adminDeleteTransaction(txId: string): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const next = this.getTransactions().filter((t) => t.id !== txId);
       localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(next));
       this.addAuditLog(
@@ -1534,7 +1534,7 @@ export const storage = {
       lastUpdated?: string;
     }
   ): Promise<PortfolioHolding> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const asset = this.getAssets().find((a) => a.id === payload.assetId);
       if (!asset) throw new Error('Asset not found.');
       const holdings = this.getHoldings();
@@ -1607,7 +1607,7 @@ export const storage = {
       lastUpdated?: string;
     }
   ): Promise<PortfolioHolding> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const holdings = this.getHoldings();
       const idx = holdings.findIndex((h) => h.id === holdingId);
       if (idx < 0) throw new Error('Holding not found.');
@@ -1664,7 +1664,7 @@ export const storage = {
   },
 
   async adminDeleteHolding(holdingId: string): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const next = this.getHoldings().filter((h) => h.id !== holdingId);
       this.saveHoldings(next);
       return;
@@ -1698,7 +1698,7 @@ export const storage = {
       referenceCode?: string;
     }
   ): Promise<ManagedInvestmentContract> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const start = payload.startDate ? new Date(payload.startDate) : new Date();
       const maturity = payload.maturityDate
         ? new Date(payload.maturityDate)
@@ -1757,7 +1757,7 @@ export const storage = {
     contractId: string,
     patch: Partial<Omit<ManagedInvestmentContract, 'id' | 'userId' | 'programType' | 'currency'>>
   ): Promise<ManagedInvestmentContract> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const contracts = this.getManagedContracts();
       const idx = contracts.findIndex((c) => c.id === contractId);
       if (idx < 0) throw new Error('Contract not found.');
@@ -1790,7 +1790,7 @@ export const storage = {
   },
 
   async adminDeleteManagedContract(contractId: string): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const next = this.getManagedContracts().filter((c) => c.id !== contractId);
       localStorage.setItem(MANAGED_CONTRACTS_KEY, JSON.stringify(next));
       return;
@@ -1814,7 +1814,7 @@ export const storage = {
     message: string,
     type: NotificationItem['type'] = 'announcement'
   ): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const existing = this.getNotifications(userId);
       const raw = localStorage.getItem(NOTIFICATIONS_KEY);
       const all: NotificationItem[] = raw ? JSON.parse(raw) : existing;
@@ -1848,7 +1848,7 @@ export const storage = {
   },
 
   async adminRevalueAsset(assetId: string, newPrice: number): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       this.updateAssetPrice(assetId, newPrice);
       return;
     }
@@ -1870,7 +1870,7 @@ export const storage = {
   },
 
   async adminUpdateTransactionStatus(txId: string, status: 'completed' | 'rejected'): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       this.updateTransactionStatus(txId, status);
       return;
     }
@@ -1892,7 +1892,7 @@ export const storage = {
   },
 
   async adminCreateAnnouncement(item: Omit<AnnouncementItem, 'id' | 'createdAt'>): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       this.addAnnouncement(item);
       return;
     }
@@ -1923,7 +1923,7 @@ export const storage = {
     availableCash: number;
     seedDemoPortfolio?: boolean;
   }): Promise<User> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const users = this.getUsers();
       const email = payload.email.trim().toLowerCase();
       if (users.some((u) => u.email.toLowerCase() === email)) {
@@ -2014,7 +2014,7 @@ export const storage = {
   },
 
   async adminUpdateUserPassword(userId: string, password: string): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       this.addAuditLog(
         this.getCurrentUser()?.email || 'admin@kronbergcapital.com',
         'ADMIN_PASSWORD_RESET',
@@ -2040,7 +2040,7 @@ export const storage = {
   },
 
   async adminDeleteUserAccount(userId: string): Promise<void> {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isNeonConfigured || !neon) {
       const next = this.getUsers().filter((u) => u.id !== userId);
       this.saveUsers(next);
       return;
