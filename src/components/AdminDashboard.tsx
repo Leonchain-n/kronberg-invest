@@ -101,10 +101,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // Account edit fields
   const [editFullName, setEditFullName] = useState<string>('');
+  const [editEmail, setEditEmail] = useState<string>('');
+  const [editAvatar, setEditAvatar] = useState<string>('');
   const [editPhone, setEditPhone] = useState<string>('');
   const [editCountry, setEditCountry] = useState<string>('');
   const [editRole, setEditRole] = useState<'user' | 'admin'>('user');
   const [editKycStatus, setEditKycStatus] = useState<KycStatus>('unsubmitted');
+  const [editKycDocumentType, setEditKycDocumentType] = useState<string>('');
+  const [editKycSubmittedAt, setEditKycSubmittedAt] = useState<string>('');
   const [editIsVerified, setEditIsVerified] = useState<boolean>(false);
   const [editTwoFactor, setEditTwoFactor] = useState<boolean>(false);
   const [editCash, setEditCash] = useState<string>('0');
@@ -252,10 +256,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setQuickSelectUserId(targetUser.id);
     setManagedUser(targetUser);
     setEditFullName(targetUser.fullName);
+    setEditEmail(targetUser.email);
+    setEditAvatar(targetUser.avatar || '');
     setEditPhone(targetUser.phone);
     setEditCountry(targetUser.country);
     setEditRole(targetUser.role);
     setEditKycStatus(targetUser.kycStatus);
+    setEditKycDocumentType(targetUser.kycDocumentType || '');
+    setEditKycSubmittedAt(toDateTimeLocal(targetUser.kycSubmittedAt || ''));
     setEditIsVerified(targetUser.isVerified);
     setEditTwoFactor(targetUser.twoFactorEnabled);
     setEditCash(targetUser.availableCash.toString());
@@ -301,10 +309,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       onCurrentUserUpdated(dossier.user);
     }
     setEditFullName(dossier.user.fullName);
+    setEditEmail(dossier.user.email);
+    setEditAvatar(dossier.user.avatar || '');
     setEditPhone(dossier.user.phone);
     setEditCountry(dossier.user.country);
     setEditRole(dossier.user.role);
     setEditKycStatus(dossier.user.kycStatus);
+    setEditKycDocumentType(dossier.user.kycDocumentType || '');
+    setEditKycSubmittedAt(toDateTimeLocal(dossier.user.kycSubmittedAt || ''));
     setEditIsVerified(dossier.user.isVerified);
     setEditTwoFactor(dossier.user.twoFactorEnabled);
     setEditCash(dossier.user.availableCash.toString());
@@ -326,7 +338,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {tr('Access Restricted: Administrator Credentials Required')}
         </h2>
         <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">
-          {tr('Ordinary accounts cannot access enterprise governance consoles. You can switch to the administrator role via the profile menu in the navigation bar.')}
+          {tr('This account does not have the administrator role. Administrator access must be assigned by the system owner.')}
         </p>
         <button
           onClick={onNavigateHome}
@@ -365,10 +377,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       await storage.adminUpdateUserAccount(managedUser.id, {
         fullName: editFullName.trim(),
+        email: editEmail.trim().toLowerCase(),
+        avatar: editAvatar.trim() || null,
         phone: editPhone.trim(),
         country: editCountry.trim(),
         role: editRole,
         kycStatus: editKycStatus,
+        kycDocumentType: editKycDocumentType.trim() || null,
+        kycSubmittedAt: editKycSubmittedAt ? toIsoFromLocal(editKycSubmittedAt) : null,
         isVerified: editIsVerified,
         twoFactorEnabled: editTwoFactor,
         availableCash: parsedCash,
@@ -2005,6 +2021,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         />
                       </div>
                       <div className="space-y-1">
+                        <label className="text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80">Login Email</label>
+                        <input
+                          type="email"
+                          required
+                          value={editEmail}
+                          onChange={(e) => setEditEmail(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/25"
+                        />
+                      </div>
+                      <div className="space-y-1 sm:col-span-2">
+                        <label className="text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80">Avatar URL</label>
+                        <input
+                          type="url"
+                          value={editAvatar}
+                          onChange={(e) => setEditAvatar(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/25"
+                        />
+                      </div>
+                      <div className="space-y-1">
                         <label className="text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80">Phone</label>
                         <input
                           type="text"
@@ -2065,6 +2101,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           type="text"
                           value={editReferral}
                           onChange={(e) => setEditReferral(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/25 font-mono"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80">KYC Document Type</label>
+                        <input
+                          type="text"
+                          value={editKycDocumentType}
+                          onChange={(e) => setEditKycDocumentType(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/25"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80">KYC Submitted Date</label>
+                        <input
+                          type="datetime-local"
+                          value={editKycSubmittedAt}
+                          onChange={(e) => setEditKycSubmittedAt(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/25 font-mono"
                         />
                       </div>

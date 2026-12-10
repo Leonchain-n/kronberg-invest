@@ -596,6 +596,17 @@ export async function createApp() {
     if (typeof body.fullName === 'string' && body.fullName.trim()) {
       updatePayload.full_name = body.fullName.trim();
     }
+    if (body.avatar === null || typeof body.avatar === 'string') {
+      updatePayload.avatar = typeof body.avatar === 'string' ? body.avatar.trim() || null : null;
+    }
+    if (typeof body.email === 'string') {
+      const email = body.email.trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        res.status(400).json({ error: 'A valid login email is required.' });
+        return;
+      }
+      updatePayload.email = email;
+    }
     if (typeof body.phone === 'string') {
       updatePayload.phone = body.phone.trim();
     }
@@ -618,6 +629,16 @@ export async function createApp() {
     }
     if (body.kycDocumentType === null || typeof body.kycDocumentType === 'string') {
       updatePayload.kyc_document_type = typeof body.kycDocumentType === 'string' ? body.kycDocumentType.trim() || null : null;
+    }
+    if (body.kycSubmittedAt === null) {
+      updatePayload.kyc_submitted_at = null;
+    } else if (body.kycSubmittedAt !== undefined) {
+      const parsedDate = parseValidIsoDate(body.kycSubmittedAt);
+      if (!parsedDate) {
+        res.status(400).json({ error: 'Invalid KYC submission date.' });
+        return;
+      }
+      updatePayload.kyc_submitted_at = parsedDate;
     }
     if (typeof body.twoFactorEnabled === 'boolean') {
       updatePayload.two_factor_enabled = body.twoFactorEnabled;
@@ -668,6 +689,40 @@ export async function createApp() {
       }
       res.json({ profile: rpcProfile });
       return;
+    }
+
+    const authUserUpdate: Record<string, unknown> = {};
+    if (typeof updatePayload.email === 'string') {
+      const { data: matchingProfile, error: emailLookupError } = await neonAdminDb
+        .from('profiles')
+        .select('id')
+        .eq('email', updatePayload.email)
+        .maybeSingle();
+      if (emailLookupError) {
+        res.status(500).json({ error: 'Unable to validate the new login email.' });
+        return;
+      }
+      if (matchingProfile && matchingProfile.id !== userId) {
+        res.status(409).json({ error: 'That email address is already used by another account.' });
+        return;
+      }
+      authUserUpdate.email = updatePayload.email;
+      if (typeof body.isVerified !== 'boolean') updatePayload.is_verified = false;
+    }
+    if (typeof body.isVerified === 'boolean' || typeof updatePayload.email === 'string') {
+      authUserUpdate.emailVerified = updatePayload.is_verified === true;
+    }
+    if (typeof updatePayload.role === 'string') authUserUpdate.role = updatePayload.role;
+
+    if (Object.keys(authUserUpdate).length > 0) {
+      const authUpdate = await auth.api.adminUpdateUser({
+        body: { userId, data: authUserUpdate },
+        headers: fromNodeHeaders(req.headers),
+      }).catch((error) => ({ error } as any));
+      if (authUpdate.error) {
+        res.status(400).json({ error: authUpdate.error.message || 'Unable to update authentication account.' });
+        return;
+      }
     }
 
     const { data: updated, error } = await neonAdminDb

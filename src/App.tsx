@@ -77,11 +77,6 @@ export default function App() {
         (user) => {
           if (active) {
             setCurrentUser(user);
-            // Neon confirmation links return to the app with a verified session.
-            // Close the pending signup modal when that session is established.
-            setAuthModalConfig((current) =>
-              current.isOpen ? { ...current, isOpen: false } : current
-            );
           }
         },
         () => {

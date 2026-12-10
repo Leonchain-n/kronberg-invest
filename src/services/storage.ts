@@ -1279,12 +1279,15 @@ export const storage = {
     userId: string,
     patch: Partial<{
       fullName: string;
+      email: string;
+      avatar: string | null;
       phone: string;
       country: string;
       role: 'user' | 'admin';
       isVerified: boolean;
       kycStatus: User['kycStatus'];
       kycDocumentType: string | null;
+      kycSubmittedAt: string | null;
       twoFactorEnabled: boolean;
       referralCode: string | null;
       availableCash: number;
@@ -1299,11 +1302,14 @@ export const storage = {
       const nextUser: User = {
         ...users[idx],
         ...(patch.fullName !== undefined ? { fullName: patch.fullName } : {}),
+        ...(patch.email !== undefined ? { email: patch.email.trim().toLowerCase() } : {}),
+        ...(patch.avatar !== undefined ? { avatar: patch.avatar || undefined } : {}),
         ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
         ...(patch.country !== undefined ? { country: patch.country } : {}),
         ...(patch.role !== undefined ? { role: patch.role } : {}),
         ...(patch.isVerified !== undefined ? { isVerified: patch.isVerified } : {}),
         ...(patch.kycStatus !== undefined ? { kycStatus: patch.kycStatus } : {}),
+        ...(patch.kycSubmittedAt !== undefined ? { kycSubmittedAt: patch.kycSubmittedAt || undefined } : {}),
         ...(patch.kycDocumentType !== undefined
           ? { kycDocumentType: patch.kycDocumentType || undefined }
           : {}),
