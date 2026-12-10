@@ -1,4 +1,4 @@
-import crestImage from '../assets/images/kronberg_bank_logo_site_colors.jpg';
+import crestImage from '../assets/images/kronberg_bank_logo_transparent.png';
 import React, { useState } from 'react';
 import {
   Globe,
