@@ -20,14 +20,19 @@ import { INITIAL_ASSETS } from './services/marketData';
 import { isNeonConfigured } from './lib/auth-client';
 
 const THEME_STORAGE_KEY = 'kronberg_theme_preference';
+type AppView = 'home' | 'categories' | 'markets' | 'dashboard' | 'admin' | 'tools' | 'news' | 'managed';
+
+function viewFromPathname(): AppView {
+  if (window.location.pathname.replace(/\/$/, '') === '/admin') return 'admin';
+  if (window.location.pathname.replace(/\/$/, '') === '/dashboard') return 'dashboard';
+  return 'home';
+}
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() =>
     isNeonConfigured ? null : auth.getCurrentUser()
   );
-  const [currentView, setCurrentView] = useState<
-    'home' | 'categories' | 'markets' | 'dashboard' | 'admin' | 'tools' | 'news' | 'managed'
-  >('home');
+  const [currentView, setCurrentView] = useState<AppView>(() => viewFromPathname());
   const [assets, setAssets] = useState<AssetOpportunity[]>(() =>
     isNeonConfigured ? INITIAL_ASSETS : storage.getAssets()
   );
@@ -125,8 +130,23 @@ export default function App() {
 
   const handleAuthSuccess = (user: User) => {
     setCurrentUser(user);
-    setCurrentView(user.role === 'admin' ? 'admin' : 'dashboard');
+    const nextView = user.role === 'admin' ? 'admin' : 'dashboard';
+    setCurrentView(nextView);
+    window.history.replaceState({}, '', nextView === 'admin' ? '/admin' : '/dashboard');
     void refreshAssets();
+  };
+
+  useEffect(() => {
+    const handlePopState = () => setCurrentView(viewFromPathname());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToView = (view: AppView) => {
+    setCurrentView(view);
+    const path = view === 'admin' ? '/admin' : view === 'dashboard' ? '/dashboard' : '/';
+    if (window.location.pathname !== path) window.history.pushState({}, '', path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleTradeSuccess = async () => {
@@ -159,8 +179,7 @@ export default function App() {
       <Navbar
         currentUser={currentUser}
         onNavigate={(view) => {
-          setCurrentView(view);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          navigateToView(view as AppView);
           if ((view === 'dashboard' || view === 'admin') && isNeonConfigured) {
             void auth.getCurrentSessionUser().then((fresh) => {
               if (fresh) setCurrentUser(fresh);
@@ -255,9 +274,22 @@ export default function App() {
         {currentView === 'admin' && currentUser && (
           <AdminDashboard
             currentUser={currentUser}
-            onNavigateHome={() => setCurrentView('home')}
+            onNavigateHome={() => navigateToView('home')}
             onCurrentUserUpdated={(updated) => setCurrentUser(updated)}
           />
+        )}
+
+        {currentView === 'admin' && !currentUser && (
+          <section className="py-20 px-5 text-center">
+            <h1 className="text-2xl font-bold mb-3">Administrator Sign In</h1>
+            <p className="text-sm mb-5">Sign in with an administrator account to continue.</p>
+            <button
+              onClick={() => handleOpenAuth('login')}
+              className="px-5 py-3 rounded-lg font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43]"
+            >
+              Sign In
+            </button>
+          </section>
         )}
 
         {/* VIEW 7: REALTIME NEWS & INTELLIGENCE TERMINAL */}
