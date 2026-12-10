@@ -85,9 +85,9 @@ export const NewsArticleModal: React.FC<NewsArticleModalProps> = ({
       : 'text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/40';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 sm:p-6 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain animate-fade-in">
       <div
-        className="relative w-full max-w-3xl rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 shadow-2xl text-[#1B2632] dark:text-[#EEE9DF] overflow-hidden my-8 max-h-[90vh] flex flex-col"
+        className="relative w-full max-w-3xl rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 shadow-2xl text-[#1B2632] dark:text-[#EEE9DF] overflow-hidden my-2 sm:my-8 max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}

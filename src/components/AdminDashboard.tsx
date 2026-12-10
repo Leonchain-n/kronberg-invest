@@ -1022,40 +1022,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {adminError && (
           <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800/50 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{adminError}</span>
+            <span className="min-w-0 break-words">{adminError}</span>
           </div>
         )}
 
         {adminWarning && (
           <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/50 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{adminWarning}</span>
+            <span className="min-w-0 break-words">{adminWarning}</span>
           </div>
         )}
 
         {adminSuccess && (
           <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800/50 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
             <Check className="w-4 h-4 shrink-0" />
-            <span>{adminSuccess}</span>
+            <span className="min-w-0 break-words">{adminSuccess}</span>
           </div>
         )}
 
         {/* Quick Investor Account Selector Bar — Always Visible */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#1B2632] via-[#2C3B4D] to-[#37495F] text-[#EEE9DF] border border-[#FFB162]/40 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="w-full min-w-0 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#1B2632] via-[#2C3B4D] to-[#37495F] text-[#EEE9DF] border border-[#FFB162]/40 shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#FFB162] block">
               Direct Multi-Account Control ({users.length} Registered Accounts)
             </span>
-            <h2 className="text-base sm:text-lg font-display font-bold text-[#EEE9DF]">
+            <h2 className="break-words text-base sm:text-lg font-display font-bold text-[#EEE9DF]">
               Select Any Investor Account to Edit Balance, Total Balance, ROI, Holdings & History Dates
             </h2>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:min-w-[460px]">
+          <div className="w-full min-w-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:w-[460px] lg:flex-none">
             <select
               value={quickSelectUserId}
               onChange={(e) => setQuickSelectUserId(e.target.value)}
-              className="flex-1 px-3 py-2.5 rounded-xl bg-[#141D26] border border-[#FFB162]/40 text-xs text-[#EEE9DF] focus:outline-none focus:border-[#FFB162]"
+              className="w-full min-w-0 max-w-full flex-1 px-3 py-2.5 rounded-xl bg-[#141D26] border border-[#FFB162]/40 text-xs text-[#EEE9DF] focus:outline-none focus:border-[#FFB162]"
             >
               {users.length === 0 ? (
                 <option value="">No accounts loaded — click Sync Ledger</option>
@@ -1081,7 +1081,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 const target = users.find((u) => u.id === quickSelectUserId) || users[0];
                 if (target) void openManageUserModal(target, 'account');
               }}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] hover:brightness-110 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="w-full min-w-0 sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] hover:brightness-110 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Edit Selected Account</span>
@@ -1306,7 +1306,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'users' && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <div>
+              <div className="min-w-0 flex-1">
                 <h3 className="text-lg font-display font-semibold text-[#1B2632] dark:text-[#EEE9DF]">
                   Registered Investor Accounts & Governance Control
                 </h3>
@@ -1817,26 +1817,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {managedUser && (() => {
         const liveTotals = computeUserTotals(Number(editCash) || 0, userHoldings, userContracts);
         return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#1B2632]/80 dark:bg-[#141D26]/90 backdrop-blur-md overflow-y-auto">
-          <div className="max-w-5xl w-full max-h-[92vh] flex flex-col rounded-3xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/35 text-[#1B2632] dark:text-[#EEE9DF] shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-[#1B2632]/80 dark:bg-[#141D26]/90 backdrop-blur-md overflow-y-auto overscroll-contain">
+          <div className="max-w-5xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] flex flex-col rounded-3xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/35 text-[#1B2632] dark:text-[#EEE9DF] shadow-2xl overflow-hidden">
             {/* Modal Header */}
             <div className="p-5 sm:p-6 border-b border-[#C9C1B1]/60 dark:border-[#FFB162]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#E5DFD3] dark:bg-[#141D26]">
-              <div>
+              <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-mono uppercase text-[#A35139] dark:text-[#FFB162] block">
                   Complete Account Governance Dossier
                 </span>
-                <h2 className="text-lg sm:text-xl font-display font-bold">
-                  {managedUser.fullName} · <span className="font-mono text-sm">{managedUser.email}</span>
+                <h2 className="break-words text-lg sm:text-xl font-display font-bold">
+                  {managedUser.fullName} · <span className="break-all font-mono text-sm">{managedUser.email}</span>
                 </h2>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="w-full min-w-0 sm:w-auto flex items-center gap-2">
                 <select
                   value={managedUser.id}
                   onChange={(e) => {
                     const nextUser = users.find((u) => u.id === e.target.value);
                     if (nextUser) void openManageUserModal(nextUser, userSubTab);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-xs max-w-[230px]"
+                  className="w-full min-w-0 sm:w-auto px-3 py-1.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-xs sm:max-w-[230px]"
                   title="Switch to another investor account"
                 >
                   {users.map((u) => (
@@ -1855,26 +1855,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Live Financial Summary Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 px-5 sm:px-6 py-3 bg-[#E5DFD3]/60 dark:bg-[#141D26]/70 border-b border-[#C9C1B1]/60 dark:border-[#FFB162]/15 text-xs">
-              <div className="p-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
+            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-4 gap-2.5 px-5 sm:px-6 py-3 bg-[#E5DFD3]/60 dark:bg-[#141D26]/70 border-b border-[#C9C1B1]/60 dark:border-[#FFB162]/15 text-xs">
+              <div className="min-w-0 p-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
                 <span className="text-[10px] uppercase text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80 block">Cash Reserve</span>
-                <span className="font-bold font-tabular text-sm">${(Number(editCash) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="break-all font-bold font-tabular text-sm">${(Number(editCash) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
+              <div className="min-w-0 p-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
                 <span className="text-[10px] uppercase text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80 block">Holdings & ROI</span>
-                <span className="font-bold font-tabular text-sm">${liveTotals.holdingsValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                <span className={`ml-1.5 text-[10px] font-mono ${liveTotals.holdingsRoiPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                <span className="break-all font-bold font-tabular text-sm">${liveTotals.holdingsValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className={`ml-1.5 break-all text-[10px] font-mono ${liveTotals.holdingsRoiPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                   ({liveTotals.holdingsRoiPct >= 0 ? '+' : ''}{liveTotals.holdingsRoiPct.toFixed(2)}%)
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
+              <div className="min-w-0 p-2.5 rounded-xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
                 <span className="text-[10px] uppercase text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80 block">Index Principal</span>
                 <span className="font-bold font-tabular text-sm">€{liveTotals.activeContractsEur.toLocaleString()}</span>
                 <span className="ml-1 text-[10px] text-slate-500">(${liveTotals.activeContractsUsd.toLocaleString()})</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FFB162]/15 border border-[#FFB162]/40">
+              <div className="min-w-0 p-2.5 rounded-xl bg-[#FFB162]/15 border border-[#FFB162]/40">
                 <span className="text-[10px] uppercase font-semibold text-[#A35139] dark:text-[#FFB162] block">Total Portfolio Balance</span>
-                <span className="font-bold font-tabular text-sm text-[#A35139] dark:text-[#FFB162]">
+                <span className="break-all font-bold font-tabular text-sm text-[#A35139] dark:text-[#FFB162]">
                   ${liveTotals.totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
@@ -1982,7 +1982,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <label className="font-semibold text-[#A35139] dark:text-[#FFB162]">
                           Cash Reserve Balance ($ USD Digits)
                         </label>
-                        <div className="flex gap-1">
+                        <div className="flex max-w-full flex-wrap justify-end gap-1">
                           {[1000, 10000, 50000, -1000].map((delta) => (
                             <button
                               key={delta}
@@ -2996,10 +2996,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* CREATE / EDIT TRANSACTION MODAL (DIGITS, TYPE, STATUS, CUSTOM DATE)   */}
       {/* ==================================================================== */}
       {txModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1B2632]/80 dark:bg-[#141D26]/90 backdrop-blur-md">
+        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/80 dark:bg-[#141D26]/90 backdrop-blur-md overflow-y-auto overscroll-contain">
           <form
             onSubmit={handleSaveTransactionModal}
-            className="max-w-xl w-full p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/35 text-[#1B2632] dark:text-[#EEE9DF] space-y-4 shadow-2xl text-xs"
+            className="max-w-xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/35 text-[#1B2632] dark:text-[#EEE9DF] space-y-4 shadow-2xl text-xs overscroll-contain"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-display font-bold">
@@ -3197,10 +3197,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* CREATE INVESTOR / ADMIN ACCOUNT MODAL                              */}
       {/* ================================================================== */}
       {createUserModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto overscroll-contain">
           <form
             onSubmit={handleCreateUserAccount}
-            className="max-w-md w-full rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/35 p-6 shadow-2xl space-y-4 text-xs"
+            className="max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/35 p-5 sm:p-6 shadow-2xl space-y-4 text-xs overscroll-contain"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#C9C1B1]/60 dark:border-[#FFB162]/20">
               <h3 className="text-base font-display font-bold text-[#1B2632] dark:text-[#EEE9DF]">

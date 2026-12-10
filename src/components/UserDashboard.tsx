@@ -2614,8 +2614,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
       {/* INDEX FUND SUBSCRIPTION MODAL */}
       {pendingIndexTier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md">
-          <div className="max-w-lg w-full p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
+          <div className="max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl overscroll-contain">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <span className="text-[10px] font-mono uppercase text-[#A35139] dark:text-[#FFB162]">
@@ -2715,8 +2715,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
       {/* DEPOSIT MODAL */}
       {showDepositModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md">
-          <div className="max-w-md w-full p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
+          <div className="max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl overscroll-contain">
             <h3 className="text-xl font-display font-bold">{tr('Inbound Institutional Deposit')}</h3>
             <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">
               {tr('Submitted deposits enter the Admin Treasury Authorization Queue and are credited to your cash reserve once authorized and granted.')}
@@ -2780,8 +2780,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
       {/* WITHDRAW MODAL */}
       {showWithdrawModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md">
-          <div className="max-w-md w-full p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
+          <div className="max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-6 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl overscroll-contain">
             <h3 className="text-xl font-display font-bold">{tr('Redemption & Capital Withdrawal')}</h3>
             <p className="text-xs text-[#2C3B4D] dark:text-[#C9C1B1]">
               {tr('Withdrawal requests remain pending until authorized and released by Administration.')}

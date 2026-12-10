@@ -68,18 +68,18 @@ export const Footer: React.FC<FooterProps> = ({
                   <span>Subscription confirmed. Quarterly outlook dispatched.</span>
                 </div>
               ) : (
-                <form onSubmit={handleSubscribe} className="flex gap-2">
+                <form onSubmit={handleSubscribe} className="flex min-w-0 gap-2">
                   <input
                     type="email"
                     required
                     placeholder="investor@familyoffice.com"
                     value={newsletterEmail}
                     onChange={(e) => setNewsletterEmail(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-lg bg-[#1B2632] border border-[#FFB162]/30 text-xs text-[#EEE9DF] placeholder-[#2C3B4D]/55 dark:placeholder-[#C9C1B1]/60 focus:outline-none focus:border-[#FFB162]"
+                    className="min-w-0 flex-1 px-3 py-2 rounded-lg bg-[#1B2632] border border-[#FFB162]/30 text-xs text-[#EEE9DF] placeholder-[#2C3B4D]/55 dark:placeholder-[#C9C1B1]/60 focus:outline-none focus:border-[#FFB162]"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] hover:brightness-110 cursor-pointer whitespace-nowrap"
+                    className="shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43] hover:brightness-110 cursor-pointer whitespace-nowrap"
                   >
                     Subscribe
                   </button>

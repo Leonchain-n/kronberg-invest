@@ -130,8 +130,8 @@ export const AssetTradeModal: React.FC<AssetTradeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto">
-      <div className="max-w-xl w-full p-6 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] shadow-2xl relative my-8">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
+      <div className="max-w-xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] shadow-2xl relative my-2 sm:my-8 overscroll-contain">
         {/* Close Button */}
         <button
           onClick={onClose}

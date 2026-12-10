@@ -1259,8 +1259,8 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
       {/* MODAL: ALLOCATE INDEX FUND TIER                                     */}
       {/* =================================================================== */}
       {pendingIndexTier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md">
-          <div className="max-w-lg w-full p-6 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
+          <div className="max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl overscroll-contain">
             <div className="flex items-start justify-between">
               <div>
                 <span className="text-xs font-mono text-[#A35139] dark:text-[#FFB162]">
@@ -1358,8 +1358,8 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
       {/* MODAL: EXECUTION RECEIPT                                            */}
       {/* =================================================================== */}
       {allocReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md">
-          <div className="max-w-md w-full p-6 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl text-center">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
+          <div className="max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl text-center overscroll-contain">
             <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
             <div className="space-y-1">
               <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
@@ -1413,10 +1413,10 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
       {/* MODAL: DEPOSIT FUNDS                                                */}
       {/* =================================================================== */}
       {showDepositModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-4 bg-[#1B2632]/75 dark:bg-[#141D26]/85 backdrop-blur-md overflow-y-auto overscroll-contain">
           <form
             onSubmit={handleQuickDeposit}
-            className="max-w-md w-full p-6 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl"
+            className="max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto p-5 sm:p-8 rounded-2xl bg-[#FAF7F2] dark:bg-[#2C3B4D] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-[#1B2632] dark:text-[#EEE9DF] space-y-5 shadow-2xl overscroll-contain"
           >
             <div className="flex items-start justify-between">
               <div>

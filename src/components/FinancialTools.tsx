@@ -464,7 +464,7 @@ export const FinancialTools: React.FC<FinancialToolsProps> = ({
 
       {roadmapZoomed && (
         <div
-          className="fixed inset-0 z-50 bg-[#141D26]/90 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#141D26]/90 backdrop-blur-md flex items-start sm:items-center justify-center p-4 overflow-y-auto overscroll-contain"
           onClick={() => setRoadmapZoomed(false)}
         >
           <div
