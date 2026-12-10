@@ -30,6 +30,22 @@ async function profileForSession(): Promise<User | null> {
   } catch { /* Session identity remains usable while profile endpoint recovers. */ }
   return { id: identity.id, fullName: identity.name || identity.email.split('@')[0], email: identity.email, phone: identity.phone || '', country: identity.country || 'United Kingdom', role: 'user', isVerified: Boolean(identity.emailVerified), kycStatus: 'unsubmitted', twoFactorEnabled: false, createdAt: new Date().toISOString(), availableCash: 0 };
 }
+
+async function verifiedSessionUser(email: string): Promise<User | null> {
+  try {
+    const result: any = await authClient.getSession();
+    const identity = result?.data?.user || result?.data?.session?.user;
+    if (
+      !identity?.emailVerified ||
+      identity.email?.trim().toLowerCase() !== email.trim().toLowerCase()
+    ) {
+      return null;
+    }
+    return profileForSession();
+  } catch {
+    return null;
+  }
+}
 async function postJson(url: string, body: unknown) {
   const response = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const payload = await response.json().catch(() => ({}));
@@ -77,10 +93,18 @@ export const auth = {
   },
   async verifyEmailOtp(email: string, token: string): Promise<LoginResult> {
     const normalized = email.trim().toLowerCase();
+    const alreadyVerified = await verifiedSessionUser(normalized);
+    if (alreadyVerified) return { success: true, user: alreadyVerified };
+
     const result: any = await (authClient as any).emailOtp.verifyEmail({ email: normalized, otp: token.trim() });
-    if (result.error) return { success: false, error: errorMessage(result) };
+    if (result.error) {
+      const verifiedAfterError = await verifiedSessionUser(normalized);
+      if (verifiedAfterError) return { success: true, user: verifiedAfterError };
+      return { success: false, error: errorMessage(result) };
+    }
     const password = pendingPasswords.get(normalized); pendingPasswords.delete(normalized);
-    if (password) {
+    const verifiedUser = await verifiedSessionUser(normalized);
+    if (!verifiedUser && password) {
       const signedIn: any = await authClient.signIn.email({ email: normalized, password });
       if (signedIn.error) return { success: false, error: errorMessage(signedIn) };
     }

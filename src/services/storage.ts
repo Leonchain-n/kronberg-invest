@@ -39,7 +39,7 @@ const DEFAULT_USERS: User[] = [
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     referralCode: 'VANCE-GOLD',
     createdAt: '2025-01-15T10:00:00Z',
-    availableCash: 45250.0,
+    availableCash: 0,
   },
   {
     id: 'usr-admin-01',
@@ -56,7 +56,7 @@ const DEFAULT_USERS: User[] = [
     avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
     referralCode: 'ADMIN-KRONBERG',
     createdAt: '2024-06-01T08:00:00Z',
-    availableCash: 1250000.0,
+    availableCash: 0,
   },
 ];
 

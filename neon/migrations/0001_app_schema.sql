@@ -45,7 +45,7 @@ create table if not exists public.profiles (
   two_factor_enabled boolean not null default false,
   avatar text,
   referral_code text,
-  available_cash numeric(18, 2) not null default 25000.00 check (available_cash >= 0),
+  available_cash numeric(18, 2) not null default 0.00 check (available_cash >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -242,7 +242,7 @@ begin
     v_role := 'admin';
     v_kyc := 'verified';
     v_verified := true;
-    v_initial_cash := 25000.00;
+    v_initial_cash := 0.00;
   else
     v_role := 'user';
     v_kyc := 'unsubmitted';

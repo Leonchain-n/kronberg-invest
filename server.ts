@@ -145,7 +145,7 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
         kyc_status: adminByEmail ? 'verified' : 'unsubmitted',
         two_factor_enabled: false,
         referral_code: (session.user as any).referralCode || null,
-        available_cash: adminByEmail ? 1250000 : 25000,
+        available_cash: 0,
       }).select('*').single();
       if (error || !provisioned) { res.status(403).json({ error: 'Investor profile could not be provisioned.' }); return; }
       profile = provisioned;
@@ -708,7 +708,7 @@ export async function createApp() {
     const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
     const country = typeof body.country === 'string' && body.country.trim() ? body.country.trim() : 'United Kingdom';
     const role: 'user' | 'admin' = body.role === 'admin' ? 'admin' : 'user';
-    const availableCash = Number(body.availableCash ?? 25000);
+    const availableCash = Number(body.availableCash ?? 0);
     const seedDemo = Boolean(body.seedDemoPortfolio);
 
     if (!fullName || !email || !email.includes('@') || password.length < 8) {

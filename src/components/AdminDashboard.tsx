@@ -180,7 +180,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [newAccPhone, setNewAccPhone] = useState<string>('');
   const [newAccCountry, setNewAccCountry] = useState<string>('United Kingdom');
   const [newAccRole, setNewAccRole] = useState<'user' | 'admin'>('user');
-  const [newAccCash, setNewAccCash] = useState<string>('45250');
+  const [newAccCash, setNewAccCash] = useState<string>('0');
   const [newAccSeedDemo, setNewAccSeedDemo] = useState<boolean>(true);
   const [createUserBusy, setCreateUserBusy] = useState<boolean>(false);
 
@@ -427,7 +427,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
 
     const totals = computeUserTotals(managedUser.availableCash, userHoldings, userContracts);
-    const basePortfolio = totals.totalBalance > 0 ? totals.totalBalance : managedUser.availableCash || 10000;
+    const basePortfolio = totals.totalBalance;
     const creditUsd =
       roiCreditMode === 'percent' ? Number((basePortfolio * (val / 100)).toFixed(2)) : Number(val.toFixed(2));
 

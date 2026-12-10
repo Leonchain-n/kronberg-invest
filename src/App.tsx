@@ -130,13 +130,7 @@ export default function App() {
 
   const handleAuthSuccess = (user: User) => {
     setCurrentUser(user);
-    if (currentView !== 'managed') {
-      if (user.role === 'admin') {
-        setCurrentView('admin');
-      } else {
-        setCurrentView('dashboard');
-      }
-    }
+    setCurrentView('home');
     void refreshAssets();
   };
 
