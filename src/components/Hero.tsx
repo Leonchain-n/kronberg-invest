@@ -7,7 +7,7 @@ import bullionPhoto from '../assets/images/silver_platinum_bars_1796174577445.jp
 import londonPhoto from '../assets/images/london_canalside_financial_1796174579061.jpg';
 import forestryPhoto from '../assets/images/nordic_pine_forestry_1796174577019.jpg';
 import equityPhoto from '../assets/images/semiconductor_cleanroom_1796174578470.jpg';
-import crestSeal from '../assets/images/kronberg_official_seal_1796172451993.jpg';
+import crestSeal from '../assets/images/kronberg_bank_logo_site_colors.jpg';
 
 
 interface HeroProps {

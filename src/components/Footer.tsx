@@ -1,4 +1,4 @@
-import crestImage from '../assets/images/kronberg_crest_emblem_1796172451052.jpg';
+import crestImage from '../assets/images/kronberg_bank_logo_site_colors.jpg';
 import React, { useState } from 'react';
 import { Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from '../services/i18n';

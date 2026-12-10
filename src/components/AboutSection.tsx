@@ -1,4 +1,4 @@
-import crestSeal from '../assets/images/kronberg_official_seal_1796172451993.jpg';
+import crestSeal from '../assets/images/kronberg_bank_logo_site_colors.jpg';
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, Compass, Target, Eye, Maximize2, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '../services/i18n';
