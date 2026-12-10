@@ -9,7 +9,13 @@ export interface LoginResult { success: boolean; user?: User; error?: string }
 export interface RegisterResult { success: boolean; user?: User; needsEmailVerification?: boolean; error?: string }
 export interface TotpEnrollmentResult { factorId: string; qrCode: string; secret: string }
 const pendingPasswords = new Map<string, string>();
-const errorMessage = (result: any) => result?.error?.message || result?.error || 'Authentication request failed.';
+const errorMessage = (result: any) => {
+  const error = result?.error;
+  if (typeof error === 'string') return error;
+  if (typeof error?.message === 'string') return error.message;
+  if (typeof error?.statusText === 'string' && error.statusText) return error.statusText;
+  return 'Authentication request failed.';
+};
 async function profileForSession(): Promise<User | null> {
   const result: any = await authClient.getSession();
   const session = result?.data?.session;
