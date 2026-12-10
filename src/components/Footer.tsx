@@ -1,6 +1,6 @@
 import crestImage from '../assets/images/kronberg_crest_emblem_1796172451052.jpg';
 import React, { useState } from 'react';
-import { ShieldCheck, Check, Sun, Moon } from 'lucide-react';
+import { Check, Sun, Moon } from 'lucide-react';
 import { useTranslation } from '../services/i18n';
 import { SupportedLanguage } from '../types';
 
@@ -257,16 +257,7 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
-        {/* Investor Risk Disclosure */}
         <div className="pt-8 border-t border-[#FFB162]/20 space-y-4 text-[11px] leading-relaxed text-[#C9C1B1]/80">
-          <div className="p-4 rounded-xl bg-[#1B2632] border border-[#FFB162]/20 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#FFB162]">
-              <ShieldCheck className="w-4 h-4" />
-              <span>{t.compliance.riskTitle}</span>
-            </div>
-            <p className="text-[#C9C1B1]">{t.compliance.riskText}</p>
-          </div>
-
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <p>© {new Date().getFullYear()} {t.compliance.allRightsReserved}</p>
             <div className="flex items-center gap-4 text-[11px]">
