@@ -9,7 +9,6 @@ import {
   LogOut,
   SlidersHorizontal,
   ChevronDown,
-  Sparkles,
   Lock,
   Menu,
   X,
@@ -270,7 +269,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <p className="text-xs font-semibold text-[#1B2632] dark:text-[#EEE9DF] truncate">{currentUser.fullName}</p>
                     <p className="text-[11px] text-[#2C3B4D]/75 dark:text-[#C9C1B1]/80 truncate">{currentUser.email}</p>
                     <div className="mt-1 flex items-center gap-1.5 text-[10px] text-[#A35139] dark:text-[#FFB162] font-mono tabular-nums">
-                      <Sparkles className="w-3 h-3" />
                       <span>Cash: ${currentUser.availableCash.toLocaleString()}</span>
                     </div>
                   </div>
