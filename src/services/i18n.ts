@@ -176,8 +176,8 @@ export const translations: Record<SupportedLanguage, TranslationDict> = {
       userManagement: 'Investor Directory',
     },
     compliance: {
-      riskTitle: 'Institutional Risk Disclosure',
-      riskText: 'Capital at risk. Past performance provides no guarantee of future returns. Asset values fluctuate and investors may recover less than originally subscribed. Multi-asset investments are intended exclusively for accredited and qualified investors.',
+      riskTitle: 'Investment Risk Disclosure',
+      riskText: 'Capital is at risk, and you may lose some or all of your investment. Asset values can fluctuate. Past performance is not a reliable indicator of future results.',
       regulatoryNotice: 'Kronberg Capital Group operates in accordance with applicable securities commissions and prudential financial market regulations. All client deposits are maintained in segregated institutional trust accounts.',
       cannabisNotice: 'Cannabis investments are restricted strictly to fully licensed, medically compliant operators in jurisdictions where adult-use or medicinal cannabis is officially legalized by national regulatory authorities.',
       allRightsReserved: 'Kronberg Capital Group. All rights reserved.',
@@ -717,7 +717,7 @@ export const translations: Record<SupportedLanguage, TranslationDict> = {
     },
     compliance: {
       riskTitle: '投资风险提示',
-      riskText: '资本投资存在市场波动风险。过往业绩不代表未来收益表现。多元资产投资面向专业及合格投资机构。',
+      riskText: '资本投资存在市场波动风险。过往业绩不代表未来收益表现。',
       regulatoryNotice: 'Kronberg Capital Group 严格遵循国际金融监管规范，所有客户资产均受独立银行信托隔离保护。',
       cannabisNotice: '大麻相关投资仅限于在当地法律明确许可合法经营的国家和地区的持牌实体。',
       allRightsReserved: 'Kronberg Capital Group. 版权所有。',
