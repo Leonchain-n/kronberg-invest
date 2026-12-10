@@ -36,6 +36,11 @@
     overflow-x: clip;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   h1, h2, h3, h4, h5, h6, .font-display {
     font-family: var(--font-sans);
     letter-spacing: -0.025em;
