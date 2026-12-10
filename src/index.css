@@ -54,6 +54,14 @@
   }
 }
 
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Institutional Glassmorphism */
 .glass-panel {
   background: rgba(27, 38, 50, 0.86);

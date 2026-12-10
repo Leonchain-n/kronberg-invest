@@ -125,7 +125,7 @@ export default function App() {
 
   const handleAuthSuccess = (user: User) => {
     setCurrentUser(user);
-    setCurrentView('home');
+    setCurrentView(user.role === 'admin' ? 'admin' : 'dashboard');
     void refreshAssets();
   };
 
