@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { Pool } from 'pg';
 import type { Pool as PgPool } from 'pg';
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
@@ -16,6 +17,12 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSCODE = (process.env.ADMIN_PASSCODE || '').trim();
+const ADMIN_ACCESS_COOKIE = 'kronberg_admin_access';
+const ADMIN_ACCESS_TTL_MS = 8 * 60 * 60 * 1000;
+const ADMIN_PASSCODE_ATTEMPT_LIMIT = 5;
+const ADMIN_PASSCODE_WINDOW_MS = 15 * 60 * 1000;
+const adminPasscodeAttempts = new Map<string, { count: number; windowStartedAt: number; blockedUntil: number }>();
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
 const neonPool: PgPool | null = DATABASE_URL
   ? new Pool({ connectionString: DATABASE_URL, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 5_000 })
@@ -168,9 +175,45 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
   }
 }
 
+function requireAdminRole(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.profile || req.profile.role !== 'admin') {
+    res.status(403).json({ error: 'Administrator privileges required.' });
+    return;
+  }
+  next();
+}
+
+function adminAccessSignature(timestamp: string, userId: string): string | null {
+  const secret = (process.env.BETTER_AUTH_SECRET || '').trim();
+  return secret ? createHmac('sha256', secret).update(`${timestamp}.${userId}`).digest('hex') : null;
+}
+
+function hasAdminPasscodeAccess(req: AuthenticatedRequest): boolean {
+  const cookie = req.headers.cookie
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${ADMIN_ACCESS_COOKIE}=`))
+    ?.slice(ADMIN_ACCESS_COOKIE.length + 1);
+  if (!cookie) return false;
+
+  const [timestamp, userId, signature] = cookie.split('.');
+  const issuedAt = Number(timestamp);
+  if (!timestamp || !userId || !signature || userId !== req.authUser?.id || !Number.isSafeInteger(issuedAt)) return false;
+  const age = Date.now() - issuedAt;
+  if (age < 0 || age > ADMIN_ACCESS_TTL_MS || !/^[a-f0-9]{64}$/.test(signature)) return false;
+
+  const expected = adminAccessSignature(timestamp, userId);
+  if (!expected) return false;
+  return timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));
+}
+
 function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (!req.profile || req.profile.role !== 'admin') {
     res.status(403).json({ error: 'Administrator privileges required.' });
+    return;
+  }
+  if (!hasAdminPasscodeAccess(req)) {
+    res.status(403).json({ error: 'Enter the administrator passcode to continue.' });
     return;
   }
   next();
@@ -183,6 +226,55 @@ export async function createApp() {
   });
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/admin/access', requireAuth, requireAdminRole, (req: AuthenticatedRequest, res: Response) => {
+    res.json({ unlocked: hasAdminPasscodeAccess(req) });
+  });
+  app.post('/api/admin/access/verify', requireAuth, requireAdminRole, (req: AuthenticatedRequest, res: Response) => {
+    if (!ADMIN_PASSCODE) {
+      res.status(503).json({ error: 'Administrator passcode is not configured on the server.' });
+      return;
+    }
+
+    const userId = req.authUser?.id;
+    if (!userId) { res.status(401).json({ error: 'Sign in to continue.' }); return; }
+    const now = Date.now();
+    let attempts = adminPasscodeAttempts.get(userId);
+    if (!attempts || now - attempts.windowStartedAt >= ADMIN_PASSCODE_WINDOW_MS) {
+      attempts = { count: 0, windowStartedAt: now, blockedUntil: 0 };
+    }
+    if (attempts.blockedUntil > now) {
+      res.status(429).json({ error: 'Too many attempts. Try again later.' });
+      return;
+    }
+
+    const supplied = createHash('sha256').update(typeof req.body?.passcode === 'string' ? req.body.passcode : '').digest();
+    const expected = createHash('sha256').update(ADMIN_PASSCODE).digest();
+    const matches = timingSafeEqual(supplied, expected);
+    if (!matches) {
+      attempts.count += 1;
+      if (attempts.count >= ADMIN_PASSCODE_ATTEMPT_LIMIT) {
+        attempts.blockedUntil = now + ADMIN_PASSCODE_WINDOW_MS;
+      }
+      adminPasscodeAttempts.set(userId, attempts);
+      res.status(401).json({ error: 'Passcode was not accepted.' });
+      return;
+    }
+
+    adminPasscodeAttempts.delete(userId);
+    const timestamp = String(now);
+    const signature = adminAccessSignature(timestamp, userId);
+    if (!signature) {
+      res.status(503).json({ error: 'Administrator access is not configured securely.' });
+      return;
+    }
+    const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    res.setHeader(
+      'Set-Cookie',
+      `${ADMIN_ACCESS_COOKIE}=${timestamp}.${userId}.${signature}; Max-Age=${ADMIN_ACCESS_TTL_MS / 1000}; HttpOnly; SameSite=Strict; Path=/${secure}`,
+    );
+    res.json({ unlocked: true });
+  });
 
   const allowedTables = new Set(['profiles', 'assets', 'portfolio_holdings', 'transactions', 'managed_contracts', 'notifications', 'announcements', 'watchlist', 'audit_logs', 'advisory_inquiries']);
   const allowedRpcs = new Set(['submit_user_kyc', 'set_two_factor_state', 'update_user_profile', 'execute_deposit', 'execute_withdrawal', 'execute_asset_order', 'execute_managed_contract', 'admin_update_profile', 'admin_update_kyc', 'admin_revalue_asset', 'admin_authorize_transaction', 'admin_create_transaction', 'admin_update_transaction', 'admin_delete_transaction', 'admin_upsert_holding', 'admin_update_holding', 'admin_delete_holding', 'admin_create_contract', 'admin_update_contract', 'admin_delete_contract', 'admin_send_notification', 'admin_create_announcement']);
@@ -207,7 +299,7 @@ export async function createApp() {
   app.post('/api/db/rpc', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     const name = String(req.body?.name || '');
     if (!req.db || !allowedRpcs.has(name)) { res.status(400).json({ error: 'Unsupported database function.' }); return; }
-    if (name.startsWith('admin_') && req.profile?.role !== 'admin') { res.status(403).json({ error: 'Administrator privileges required.' }); return; }
+    if (name.startsWith('admin_') && (req.profile?.role !== 'admin' || !hasAdminPasscodeAccess(req))) { res.status(403).json({ error: 'Administrator privileges and passcode are required.' }); return; }
     const result = await req.db.rpc(name, req.body?.args || {});
     res.status(result.error ? 400 : 200).json(result);
   });

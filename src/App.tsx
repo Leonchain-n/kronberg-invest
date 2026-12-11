@@ -6,6 +6,7 @@ import { MarketOverview } from './components/MarketOverview';
 import { InvestmentCategoriesSection } from './components/InvestmentCategoriesSection';
 import { UserDashboard } from './components/UserDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
+import { AdminAccessGate } from './components/AdminAccessGate';
 import { FinancialTools } from './components/FinancialTools';
 import { Footer } from './components/Footer';
 import { AssetTradeModal } from './components/AssetTradeModal';
@@ -271,24 +272,28 @@ export default function App() {
         )}
 
         {/* VIEW 6: ADMINISTRATOR BACKEND */}
-        {currentView === 'admin' && currentUser && (
-          <AdminDashboard
-            currentUser={currentUser}
-            onNavigateHome={() => navigateToView('home')}
-            onCurrentUserUpdated={(updated) => setCurrentUser(updated)}
-          />
+        {currentView === 'admin' && currentUser?.role === 'admin' && (
+          <AdminAccessGate>
+            <AdminDashboard
+              currentUser={currentUser}
+              onNavigateHome={() => navigateToView('home')}
+              onCurrentUserUpdated={(updated) => setCurrentUser(updated)}
+            />
+          </AdminAccessGate>
         )}
 
-        {currentView === 'admin' && !currentUser && (
+        {currentView === 'admin' && (!currentUser || currentUser.role !== 'admin') && (
           <section className="py-20 px-5 text-center">
             <h1 className="text-2xl font-bold mb-3">Administrator Sign In</h1>
             <p className="text-sm mb-5">Sign in with an administrator account to continue.</p>
-            <button
-              onClick={() => handleOpenAuth('login')}
-              className="px-5 py-3 rounded-lg font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43]"
-            >
-              Sign In
-            </button>
+            {!currentUser && (
+              <button
+                onClick={() => handleOpenAuth('login')}
+                className="px-5 py-3 rounded-lg font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43]"
+              >
+                Sign In
+              </button>
+            )}
           </section>
         )}
 

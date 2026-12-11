@@ -20,7 +20,7 @@ Investor portal powered by Neon PostgreSQL and Better Auth. The account database
 
    The Neon CLI writes `DATABASE_URL` and `DATABASE_URL_UNPOOLED` into `.env`.
 
-3. Set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters, set `BETTER_AUTH_URL` to `https://invest.kronbergprivatefinance.org`, add your Resend API key, and set `ADMIN_EMAIL` to the exact sign-in email for the account that should have administrator access. `RESEND_FROM_EMAIL` is set to the verified Kronberg sender by default.
+3. Set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters, set `BETTER_AUTH_URL` to `https://invest.kronbergprivatefinance.org`, add your Resend API key, set `ADMIN_EMAIL` to the exact sign-in email for the account that should have administrator access, and set a strong server-only `ADMIN_PASSCODE`. `RESEND_FROM_EMAIL` is set to the verified Kronberg sender by default.
 
 4. Apply app schema migrations to the production branch if needed:
 
@@ -42,7 +42,7 @@ Investor portal powered by Neon PostgreSQL and Better Auth. The account database
 
 ## Production
 
-Set the same server-only environment variables in the deployment host, including `ADMIN_EMAIL` set to the administrator's exact sign-in email. Redeploy after changing environment values. Keep `BETTER_AUTH_URL` and `APP_URL` set to `https://invest.kronbergprivatefinance.org`, and route that domain to the Express app. Neon credentials, Better Auth secret, and Resend API key must never be exposed through `VITE_` variables.
+Set the same server-only environment variables in the deployment host, including `ADMIN_EMAIL` set to the administrator's exact sign-in email and a strong `ADMIN_PASSCODE`. The passcode is required after administrator sign-in, and access expires after eight hours. Redeploy after changing environment values. Keep `BETTER_AUTH_URL` and `APP_URL` set to `https://invest.kronbergprivatefinance.org`, and route that domain to the Express app. Neon credentials, admin passcode, Better Auth secret, and Resend API key must never be exposed through `VITE_` variables.
 
 ## Migrating the Supabase source
 
