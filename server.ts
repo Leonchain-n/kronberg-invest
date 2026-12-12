@@ -16,8 +16,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSCODE = (process.env.ADMIN_PASSCODE || '').trim();
+const SYSTEM_ADMIN_ID = '00000000-0000-0000-0000-000000000001';
+const SYSTEM_ADMIN_EMAIL = 'system-admin@kronberg.local';
 const ADMIN_ACCESS_COOKIE = 'kronberg_admin_access';
 const ADMIN_ACCESS_TTL_MS = 8 * 60 * 60 * 1000;
 const ADMIN_PASSCODE_ATTEMPT_LIMIT = 5;
@@ -140,26 +141,21 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
     const { data: existingProfile } = await db.from('profiles').select('*').eq('id', userId).maybeSingle();
     let profile = existingProfile;
     if (!profile) {
-      const adminByEmail = Boolean(ADMIN_EMAIL && email === ADMIN_EMAIL);
       const { data: provisioned, error } = await neonAdminDb!.from('profiles').insert({
         id: userId,
         full_name: session.user.name || email.split('@')[0] || 'Investor',
         email,
         phone: (session.user as any).phone || '',
         country: (session.user as any).country || 'United Kingdom',
-        role: adminByEmail ? 'admin' : 'user',
+        role: 'user',
         is_verified: Boolean(session.user.emailVerified),
-        kyc_status: adminByEmail ? 'verified' : 'unsubmitted',
+        kyc_status: 'unsubmitted',
         two_factor_enabled: false,
         referral_code: (session.user as any).referralCode || null,
         available_cash: 0,
       }).select('*').single();
       if (error || !provisioned) { res.status(403).json({ error: 'Investor profile could not be provisioned.' }); return; }
       profile = provisioned;
-    }
-    if (ADMIN_EMAIL && email === ADMIN_EMAIL && profile.role !== 'admin') {
-      await neonAdminDb!.from('profiles').update({ role: 'admin', is_verified: true, kyc_status: 'verified', updated_at: new Date().toISOString() }).eq('id', userId);
-      profile.role = 'admin'; profile.is_verified = true; profile.kyc_status = 'verified';
     }
     if (String((session.user as any).role || 'user') !== profile.role) {
       await neonAdminDb!.from('user').update({ role: profile.role, updatedAt: new Date().toISOString() }).eq('id', userId);
@@ -175,20 +171,12 @@ async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextF
   }
 }
 
-function requireAdminRole(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  if (!req.profile || req.profile.role !== 'admin') {
-    res.status(403).json({ error: 'Administrator privileges required.' });
-    return;
-  }
-  next();
-}
-
-function adminAccessSignature(timestamp: string, userId: string): string | null {
+function adminAccessSignature(timestamp: string): string | null {
   const secret = (process.env.BETTER_AUTH_SECRET || '').trim();
-  return secret ? createHmac('sha256', secret).update(`${timestamp}.${userId}`).digest('hex') : null;
+  return secret ? createHmac('sha256', secret).update(`${timestamp}.admin`).digest('hex') : null;
 }
 
-function hasAdminPasscodeAccess(req: AuthenticatedRequest): boolean {
+function hasAdminPasscodeAccess(req: Request): boolean {
   const cookie = req.headers.cookie
     ?.split(';')
     .map((part) => part.trim())
@@ -196,27 +184,72 @@ function hasAdminPasscodeAccess(req: AuthenticatedRequest): boolean {
     ?.slice(ADMIN_ACCESS_COOKIE.length + 1);
   if (!cookie) return false;
 
-  const [timestamp, userId, signature] = cookie.split('.');
+  const [timestamp, signature] = cookie.split('.');
   const issuedAt = Number(timestamp);
-  if (!timestamp || !userId || !signature || userId !== req.authUser?.id || !Number.isSafeInteger(issuedAt)) return false;
+  if (!timestamp || !signature || !Number.isSafeInteger(issuedAt)) return false;
   const age = Date.now() - issuedAt;
   if (age < 0 || age > ADMIN_ACCESS_TTL_MS || !/^[a-f0-9]{64}$/.test(signature)) return false;
 
-  const expected = adminAccessSignature(timestamp, userId);
+  const expected = adminAccessSignature(timestamp);
   if (!expected) return false;
   return timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'));
 }
 
-function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  if (!req.profile || req.profile.role !== 'admin') {
-    res.status(403).json({ error: 'Administrator privileges required.' });
+async function resolveAdminActorProfile(): Promise<ProfileRow | null> {
+  if (!neonPool || !neonAdminDb) return null;
+  const { data: existing } = await neonAdminDb
+    .from('profiles')
+    .select('*')
+    .eq('role', 'admin')
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (existing) return existing as ProfileRow;
+
+  await neonPool.query(
+    `INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+     VALUES ($1, $2, now(), '{"full_name":"System Administrator"}'::jsonb)
+     ON CONFLICT (id) DO NOTHING`,
+    [SYSTEM_ADMIN_ID, SYSTEM_ADMIN_EMAIL]
+  );
+  await neonPool.query(
+    `INSERT INTO public.profiles (id, full_name, email, phone, country, role, is_verified, kyc_status, two_factor_enabled, available_cash)
+     VALUES ($1, 'System Administrator', $2, '', 'United Kingdom', 'admin', true, 'verified', false, 0)
+     ON CONFLICT (id) DO NOTHING`,
+    [SYSTEM_ADMIN_ID, SYSTEM_ADMIN_EMAIL]
+  );
+  const { data: created } = await neonAdminDb
+    .from('profiles')
+    .select('*')
+    .eq('id', SYSTEM_ADMIN_ID)
+    .maybeSingle();
+  return (created as ProfileRow) || null;
+}
+
+async function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!neonPool) {
+    res.status(503).json({ error: 'Neon database is not configured.' });
     return;
   }
   if (!hasAdminPasscodeAccess(req)) {
     res.status(403).json({ error: 'Enter the administrator passcode to continue.' });
     return;
   }
-  next();
+  try {
+    const adminProfile = await resolveAdminActorProfile();
+    if (!adminProfile) {
+      res.status(503).json({ error: 'Administrator workspace is unavailable.' });
+      return;
+    }
+    req.authUser = { id: adminProfile.id, email: adminProfile.email };
+    req.profile = adminProfile;
+    req.db = createUserScopedClient(adminProfile.id)!;
+    req.isServiceRole = true;
+    next();
+  } catch (error) {
+    console.error('[Admin Passcode] Failed to resolve administrator context:', error);
+    res.status(500).json({ error: 'Unable to initialize administrator session.' });
+  }
 }
 
 export async function createApp() {
@@ -227,19 +260,20 @@ export async function createApp() {
   app.all('/api/auth/*', toNodeHandler(auth));
   app.use(express.json({ limit: '1mb' }));
 
-  app.get('/api/admin/access', requireAuth, requireAdminRole, (req: AuthenticatedRequest, res: Response) => {
-    res.json({ unlocked: hasAdminPasscodeAccess(req) });
+  app.get('/api/admin/access', async (req: Request, res: Response) => {
+    const unlocked = hasAdminPasscodeAccess(req);
+    const adminProfile = unlocked ? await resolveAdminActorProfile() : null;
+    res.json({ unlocked, adminProfile });
   });
-  app.post('/api/admin/access/verify', requireAuth, requireAdminRole, (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/access/verify', async (req: Request, res: Response) => {
     if (!ADMIN_PASSCODE) {
       res.status(503).json({ error: 'Administrator passcode is not configured on the server.' });
       return;
     }
 
-    const userId = req.authUser?.id;
-    if (!userId) { res.status(401).json({ error: 'Sign in to continue.' }); return; }
+    const clientKey = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
-    let attempts = adminPasscodeAttempts.get(userId);
+    let attempts = adminPasscodeAttempts.get(clientKey);
     if (!attempts || now - attempts.windowStartedAt >= ADMIN_PASSCODE_WINDOW_MS) {
       attempts = { count: 0, windowStartedAt: now, blockedUntil: 0 };
     }
@@ -256,24 +290,25 @@ export async function createApp() {
       if (attempts.count >= ADMIN_PASSCODE_ATTEMPT_LIMIT) {
         attempts.blockedUntil = now + ADMIN_PASSCODE_WINDOW_MS;
       }
-      adminPasscodeAttempts.set(userId, attempts);
+      adminPasscodeAttempts.set(clientKey, attempts);
       res.status(401).json({ error: 'Passcode was not accepted.' });
       return;
     }
 
-    adminPasscodeAttempts.delete(userId);
+    adminPasscodeAttempts.delete(clientKey);
     const timestamp = String(now);
-    const signature = adminAccessSignature(timestamp, userId);
+    const signature = adminAccessSignature(timestamp);
     if (!signature) {
       res.status(503).json({ error: 'Administrator access is not configured securely.' });
       return;
     }
+    const adminProfile = await resolveAdminActorProfile();
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
     res.setHeader(
       'Set-Cookie',
-      `${ADMIN_ACCESS_COOKIE}=${timestamp}.${userId}.${signature}; Max-Age=${ADMIN_ACCESS_TTL_MS / 1000}; HttpOnly; SameSite=Strict; Path=/${secure}`,
+      `${ADMIN_ACCESS_COOKIE}=${timestamp}.${signature}; Max-Age=${ADMIN_ACCESS_TTL_MS / 1000}; HttpOnly; SameSite=Strict; Path=/${secure}`,
     );
-    res.json({ unlocked: true });
+    res.json({ unlocked: true, adminProfile });
   });
 
   const allowedTables = new Set(['profiles', 'assets', 'portfolio_holdings', 'transactions', 'managed_contracts', 'notifications', 'announcements', 'watchlist', 'audit_logs', 'advisory_inquiries']);
@@ -299,7 +334,7 @@ export async function createApp() {
   app.post('/api/db/rpc', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     const name = String(req.body?.name || '');
     if (!req.db || !allowedRpcs.has(name)) { res.status(400).json({ error: 'Unsupported database function.' }); return; }
-    if (name.startsWith('admin_') && (req.profile?.role !== 'admin' || !hasAdminPasscodeAccess(req))) { res.status(403).json({ error: 'Administrator privileges and passcode are required.' }); return; }
+    if (name.startsWith('admin_') && !hasAdminPasscodeAccess(req)) { res.status(403).json({ error: 'Administrator passcode is required.' }); return; }
     const result = await req.db.rpc(name, req.body?.args || {});
     res.status(result.error ? 400 : 200).json(result);
   });
@@ -313,7 +348,7 @@ export async function createApp() {
       neonPostgresConfigured: Boolean(neonPool),
       neonConfigured: isNeonConfiguredServer,
       serviceRoleConfigured: isServiceRoleConfigured,
-      adminEmailConfigured: Boolean(ADMIN_EMAIL),
+      adminPasscodeConfigured: Boolean(ADMIN_PASSCODE),
       timestamp: new Date().toISOString(),
     });
   });
@@ -573,7 +608,7 @@ export async function createApp() {
     return Number.isNaN(d.getTime()) ? null : d.toISOString();
   };
 
-  app.get('/api/admin/data', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/admin/data', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     const db = req.db || neonAdminDb;
     if (!db) {
       res.status(503).json({ error: 'Neon database unavailable.' });
@@ -633,7 +668,7 @@ export async function createApp() {
     });
   });
 
-  app.get('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/admin/users/:userId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     const db = req.db || neonAdminDb;
     if (!db) {
       res.status(503).json({ error: 'Neon database unavailable.' });
@@ -668,7 +703,7 @@ export async function createApp() {
     });
   });
 
-  app.patch('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/users/:userId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -839,7 +874,7 @@ export async function createApp() {
     res.json({ profile: updated });
   });
 
-  app.post('/api/admin/users', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/users', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!neonAdminDb || !req.profile) {
       res.status(503).json({
         error:
@@ -914,7 +949,7 @@ export async function createApp() {
     res.json({ profile });
   });
 
-  app.post('/api/admin/users/:userId/password', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/users/:userId/password', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!neonAdminDb || !req.profile) {
       res.status(503).json({
         error: 'Unable to reset this Neon-backed account password.',
@@ -945,7 +980,7 @@ export async function createApp() {
     res.json({ ok: true });
   });
 
-  app.delete('/api/admin/users/:userId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete('/api/admin/users/:userId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!neonAdminDb || !req.profile) {
       res.status(503).json({
         error: 'Unable to delete this Neon-backed account.',
@@ -979,7 +1014,7 @@ export async function createApp() {
     res.json({ ok: true });
   });
 
-  app.post('/api/admin/kyc', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/kyc', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1036,7 +1071,7 @@ export async function createApp() {
     res.json({ profile: updated });
   });
 
-  app.post('/api/admin/assets/revalue', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/assets/revalue', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1137,7 +1172,7 @@ export async function createApp() {
     res.json({ asset: mapDbRowToAsset(updatedAsset as Record<string, unknown>) });
   });
 
-  app.post('/api/admin/transactions/status', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/transactions/status', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1263,7 +1298,7 @@ export async function createApp() {
     res.json({ transaction: updatedTx, profile: updatedProfile });
   });
 
-  app.post('/api/admin/transactions', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/transactions', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1378,7 +1413,7 @@ export async function createApp() {
     res.json({ transaction: txData });
   });
 
-  app.patch('/api/admin/transactions/:txId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/transactions/:txId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1489,7 +1524,7 @@ export async function createApp() {
     res.json({ transaction: data });
   });
 
-  app.delete('/api/admin/transactions/:txId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete('/api/admin/transactions/:txId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1527,7 +1562,7 @@ export async function createApp() {
     res.json({ ok: true });
   });
 
-  app.post('/api/admin/holdings', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/holdings', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1653,7 +1688,7 @@ export async function createApp() {
     res.json({ holding });
   });
 
-  app.patch('/api/admin/holdings/:holdingId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/holdings/:holdingId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1758,7 +1793,7 @@ export async function createApp() {
     res.json({ holding: updated });
   });
 
-  app.delete('/api/admin/holdings/:holdingId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete('/api/admin/holdings/:holdingId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1796,7 +1831,7 @@ export async function createApp() {
     res.json({ ok: true });
   });
 
-  app.post('/api/admin/contracts', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/contracts', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -1907,7 +1942,7 @@ export async function createApp() {
     res.json({ contract: data });
   });
 
-  app.patch('/api/admin/contracts/:contractId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.patch('/api/admin/contracts/:contractId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -2041,7 +2076,7 @@ export async function createApp() {
     res.json({ contract: data });
   });
 
-  app.delete('/api/admin/contracts/:contractId', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete('/api/admin/contracts/:contractId', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -2079,7 +2114,7 @@ export async function createApp() {
     res.json({ ok: true });
   });
 
-  app.post('/api/admin/notifications', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/notifications', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;
@@ -2137,7 +2172,7 @@ export async function createApp() {
     res.json({ notification: data });
   });
 
-  app.post('/api/admin/announcements', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  app.post('/api/admin/announcements', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!req.db || !req.profile) {
       res.status(503).json({ error: 'Neon database unavailable.' });
       return;

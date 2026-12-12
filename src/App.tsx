@@ -272,29 +272,20 @@ export default function App() {
         )}
 
         {/* VIEW 6: ADMINISTRATOR BACKEND */}
-        {currentView === 'admin' && currentUser?.role === 'admin' && (
+        {currentView === 'admin' && (
           <AdminAccessGate>
-            <AdminDashboard
-              currentUser={currentUser}
-              onNavigateHome={() => navigateToView('home')}
-              onCurrentUserUpdated={(updated) => setCurrentUser(updated)}
-            />
-          </AdminAccessGate>
-        )}
-
-        {currentView === 'admin' && (!currentUser || currentUser.role !== 'admin') && (
-          <section className="py-20 px-5 text-center">
-            <h1 className="text-2xl font-bold mb-3">Administrator Sign In</h1>
-            <p className="text-sm mb-5">Sign in with an administrator account to continue.</p>
-            {!currentUser && (
-              <button
-                onClick={() => handleOpenAuth('login')}
-                className="px-5 py-3 rounded-lg font-semibold text-[#1B2632] bg-gradient-to-r from-[#FFB162] to-[#D97F43]"
-              >
-                Sign In
-              </button>
+            {(adminUser) => (
+              <AdminDashboard
+                currentUser={currentUser?.role === 'admin' ? currentUser : adminUser}
+                onNavigateHome={() => navigateToView('home')}
+                onCurrentUserUpdated={(updated) => {
+                  if (currentUser && currentUser.id === updated.id) {
+                    setCurrentUser(updated);
+                  }
+                }}
+              />
             )}
-          </section>
+          </AdminAccessGate>
         )}
 
         {/* VIEW 7: REALTIME NEWS & INTELLIGENCE TERMINAL */}

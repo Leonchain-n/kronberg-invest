@@ -1,13 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Shield } from 'lucide-react';
+import { User } from '../types';
+import { mapProfileRowToUser } from '../services/storage';
+
+const FALLBACK_ADMIN_USER: User = {
+  id: '00000000-0000-0000-0000-000000000001',
+  fullName: 'System Administrator',
+  email: 'system-admin@kronberg.local',
+  phone: '',
+  country: 'United Kingdom',
+  role: 'admin',
+  isVerified: true,
+  kycStatus: 'verified',
+  twoFactorEnabled: false,
+  createdAt: new Date().toISOString(),
+  availableCash: 0,
+};
 
 interface AdminAccessGateProps {
-  children: React.ReactNode;
+  children: React.ReactNode | ((adminUser: User) => React.ReactNode);
 }
 
 export const AdminAccessGate: React.FC<AdminAccessGateProps> = ({ children }) => {
   const [isChecking, setIsChecking] = useState(true);
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const [adminUser, setAdminUser] = useState<User>(FALLBACK_ADMIN_USER);
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -18,7 +35,10 @@ export const AdminAccessGate: React.FC<AdminAccessGateProps> = ({ children }) =>
       .then(async (response) => {
         const result = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(result.error || 'Unable to verify administrator access.');
-        if (active) setIsUnlocked(Boolean(result.unlocked));
+        if (active) {
+          if (result.adminProfile) setAdminUser(mapProfileRowToUser(result.adminProfile));
+          setIsUnlocked(Boolean(result.unlocked));
+        }
       })
       .catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Unable to verify administrator access.');
@@ -42,6 +62,7 @@ export const AdminAccessGate: React.FC<AdminAccessGateProps> = ({ children }) =>
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Passcode was not accepted.');
+      if (result.adminProfile) setAdminUser(mapProfileRowToUser(result.adminProfile));
       setIsUnlocked(true);
       setPasscode('');
     } catch (cause) {
@@ -51,7 +72,7 @@ export const AdminAccessGate: React.FC<AdminAccessGateProps> = ({ children }) =>
     }
   };
 
-  if (isUnlocked) return <>{children}</>;
+  if (isUnlocked) return <>{typeof children === 'function' ? children(adminUser) : children}</>;
 
   return (
     <section className="min-h-[55vh] px-5 py-16 flex items-center justify-center">
