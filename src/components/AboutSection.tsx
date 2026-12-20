@@ -495,14 +495,12 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         {/* 5. CLOSING BRAND SIGNATURE WITH OFFICIAL CREST & ACTIONS */}
         <div className="rounded-2xl p-8 sm:p-12 bg-gradient-to-br from-[#1B2632] via-[#2C3B4D] to-[#141D26] border border-[#FFB162]/40 text-[#EEE9DF] flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-xl">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 max-w-3xl">
-            <div className="w-44 aspect-[3/2] rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-xl shrink-0">
-              <img
-                src={crestSeal}
-                alt="Kronberg Capital Group Official Gold Crest"
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-            </div>
+            <img
+              src={crestSeal}
+              alt="Kronberg Capital Group"
+              className="w-44 h-auto object-contain rounded-xl border border-[#FFB162]/50 shadow-xl shrink-0"
+              referrerPolicy="no-referrer"
+            />
             <div className="space-y-2">
               <span className="text-xs font-mono uppercase tracking-[0.25em] text-[#FFB162] block">
                 Kronberg Capital Group

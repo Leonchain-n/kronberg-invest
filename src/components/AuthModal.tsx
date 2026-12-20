@@ -253,14 +253,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Modal Header */}
         <div className="text-center space-y-2 mb-6">
-          <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 mx-auto mb-3 shadow-lg">
-            <img
-              src={crestImage}
-              alt="Kronberg Capital Group Crest"
-              className="w-full h-full object-cover scale-110"
-              referrerPolicy="no-referrer"
-            />
-          </div>
+          <img
+            src={crestImage}
+            alt="Kronberg Capital Group"
+            className="w-56 h-auto object-contain mx-auto mb-3"
+            referrerPolicy="no-referrer"
+          />
           <h3 className="text-2xl font-display font-bold text-[#1B2632] dark:text-[#EEE9DF]">
             {tab === 'login' && tr('Institutional Sign In')}
             {tab === 'register' && tr('Open Investor Account')}

@@ -71,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <img
             src={crestImage}
             alt="Kronberg Capital Group"
-            className="h-10 sm:h-14 w-auto max-w-[190px] sm:max-w-[220px] object-contain shrink-0 transition-transform group-hover:scale-[1.02]"
+            className="h-10 sm:h-14 w-auto max-w-[190px] sm:max-w-[220px] object-contain shrink-0"
             referrerPolicy="no-referrer"
           />
         </button>
