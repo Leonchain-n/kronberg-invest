@@ -34,13 +34,23 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Brand & Mission (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="w-full max-w-[260px] rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-md">
-              <img
-                src={crestImage}
-                alt="Kronberg Capital Group"
-                className="w-full h-auto object-contain"
-                referrerPolicy="no-referrer"
-              />
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl overflow-hidden bg-[#1B2632] border border-[#FFB162]/50 shadow-md shrink-0">
+                <img
+                  src={crestImage}
+                  alt="Kronberg Capital Group Crest"
+                  className="w-full h-full object-cover scale-110"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div>
+                <span className="font-display text-lg tracking-wider font-bold gold-gradient-text-on-navy block leading-tight">
+                  KRONBERG
+                </span>
+                <span className="text-[9px] tracking-[0.25em] text-[#C9C1B1]/80 block font-sans uppercase">
+                  Capital Group
+                </span>
+              </div>
             </div>
 
             <p className="text-xs leading-relaxed text-[#C9C1B1] font-light">

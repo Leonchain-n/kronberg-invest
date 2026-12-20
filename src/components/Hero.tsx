@@ -192,12 +192,12 @@ export const Hero: React.FC<HeroProps> = ({ onGetStarted, onExplore }) => {
 
               <div className="absolute inset-0 bg-gradient-to-t from-[#141D26] via-[#1B2632]/30 to-transparent pointer-events-none" />
 
-              {/* Supplied Kronberg identity mark */}
-              <div className="absolute top-4 left-4 rounded-xl overflow-hidden bg-[#1B2632]/95 border border-[#FFB162]/55 shadow-xl w-40 sm:w-52 p-1 z-10">
+              {/* Top-left Official Crest Seal */}
+              <div className="absolute top-4 left-4 rounded-xl overflow-hidden bg-[#1B2632]/95 border border-[#FFB162]/55 shadow-xl w-32 sm:w-36 aspect-[3/2] z-10">
                 <img
                   src={crestSeal}
-                  alt="Kronberg Capital Group"
-                  className="w-full h-auto object-contain"
+                  alt="Kronberg Capital Group Official Crest"
+                  className="w-full h-full object-cover"
                   referrerPolicy="no-referrer"
                 />
               </div>

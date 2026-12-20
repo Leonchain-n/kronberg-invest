@@ -68,14 +68,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => onNavigate('home')}
           className="flex items-center gap-2 sm:gap-3 text-left focus:outline-none group shrink-0 cursor-pointer"
         >
-          <div className="h-10 sm:h-12 w-32 sm:w-44 overflow-hidden rounded-lg bg-[#1B2632] border border-[#FFB162]/50 shadow-md shadow-[#1B2632]/20 shrink-0 transition-transform group-hover:scale-[1.02]">
-            <img
-              src={crestImage}
-              alt="Kronberg Capital Group"
-              className="w-full h-full object-contain"
-              referrerPolicy="no-referrer"
-            />
-          </div>
+          <img
+            src={crestImage}
+            alt="Kronberg Capital Group"
+            className="h-10 sm:h-14 w-auto max-w-[190px] sm:max-w-[220px] object-contain shrink-0 transition-transform group-hover:scale-[1.02]"
+            referrerPolicy="no-referrer"
+          />
         </button>
 
         {/* Zone 2: Navigation Links (Single-line whitespace-nowrap) */}
