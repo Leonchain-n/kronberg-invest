@@ -30,6 +30,7 @@ import {
 } from '../services/managedFundsData';
 import { storage } from '../services/storage';
 import { useTranslation } from '../services/i18n';
+import { CRYPTO_DEPOSIT_METHODS, getCryptoDepositMethod } from '../services/depositMethods';
 
 interface ManagedInvestmentsPageProps {
   user: User | null;
@@ -70,6 +71,7 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
 
   const [showDepositModal, setShowDepositModal] = useState<boolean>(false);
   const [depositAmount, setDepositAmount] = useState<string>('50000');
+  const [depositMethod, setDepositMethod] = useState<string>('eth');
 
   // Interactive visual desk & lightbox state
   const indexDeskGallery = useMemo(
@@ -194,7 +196,8 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
     const val = parseFloat(depositAmount);
     if (!val || val <= 0) return;
 
-    const res = await storage.executeDeposit(user, val, 'SEPA / SWIFT Instant Clearing');
+    const selectedDepositMethod = getCryptoDepositMethod(depositMethod);
+    const res = await storage.executeDeposit(user, val, `${selectedDepositMethod.label} - ${selectedDepositMethod.network}`);
     if (!res.success || !res.user) {
       setAllocError(res.error || 'Deposit execution failed.');
       return;
@@ -1433,6 +1436,41 @@ export const ManagedInvestmentsPage: React.FC<ManagedInvestmentsPageProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-semibold block">Crypto Deposit Method</label>
+              <select
+                value={depositMethod}
+                onChange={(e) => setDepositMethod(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-[#E5DFD3] dark:bg-[#141D26] border border-[#C9C1B1] dark:border-[#FFB162]/30 text-sm text-[#1B2632] dark:text-[#EEE9DF] focus:outline-none focus:border-[#FFB162]"
+              >
+                {CRYPTO_DEPOSIT_METHODS.map((method) => (
+                  <option key={method.id} value={method.id}>
+                    {method.label} - {method.network}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {(() => {
+              const selectedMethod = getCryptoDepositMethod(depositMethod);
+              return (
+                <div className="p-3 rounded-lg bg-[#E5DFD3] dark:bg-[#141D26]/70 border border-[#C9C1B1]/60 dark:border-[#FFB162]/15 space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold">{selectedMethod.network} Deposit Address</span>
+                    <button
+                      type="button"
+                      onClick={() => void navigator.clipboard?.writeText(selectedMethod.address)}
+                      className="text-[#A35139] dark:text-[#FFB162] font-semibold cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  <code className="block break-all font-mono text-[10px]">{selectedMethod.address}</code>
+                  <p>Send only {selectedMethod.label} on {selectedMethod.network}. Incorrect networks may result in permanent loss.</p>
+                </div>
+              );
+            })()}
 
             <div className="space-y-2">
               <label className="text-xs font-semibold block">Amount ($ USD)</label>

@@ -54,6 +54,7 @@ import {
   COLLECTIVE_COMMODITIES_BASKET,
   calculateIndexFundProjection,
 } from '../services/managedFundsData';
+import { CRYPTO_DEPOSIT_METHODS, getCryptoDepositMethod } from '../services/depositMethods';
 
 interface UserDashboardProps {
   user: User;
@@ -102,7 +103,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const [showWithdrawModal, setShowWithdrawModal] = useState<boolean>(false);
   const [depositAmount, setDepositAmount] = useState<string>('25000');
   const [withdrawAmount, setWithdrawAmount] = useState<string>('10000');
-  const [depositMethod, setDepositMethod] = useState<string>('CHAPS / SWIFT Interbank Wire');
+  const [depositMethod, setDepositMethod] = useState<string>('eth');
   const [withdrawBank, setWithdrawBank] = useState<string>(
     'Barclays Private Bank London (GB82 BARC 2000 0012 3456 78)'
   );
@@ -278,7 +279,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     }
     setActionError(null);
 
-    const res = await storage.executeDeposit(user, val, depositMethod);
+    const selectedDepositMethod = getCryptoDepositMethod(depositMethod);
+    const res = await storage.executeDeposit(user, val, `${selectedDepositMethod.label} - ${selectedDepositMethod.network}`);
     if (!res.success || !res.user) {
       setActionError(res.error || 'Deposit request failed.');
       return;
@@ -2729,12 +2731,11 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 onChange={(e) => setDepositMethod(e.target.value)}
                 className="w-full p-2.5 rounded-xl bg-[#E5DFD3] dark:bg-[#141D26] border border-[#C9C1B1] dark:border-[#FFB162]/25 text-xs text-[#1B2632] dark:text-[#EEE9DF] focus:outline-none focus:border-[#FFB162]"
               >
-                <option value="CHAPS / SWIFT Interbank Wire">CHAPS / SWIFT Interbank Wire</option>
-                <option value="SEPA Corporate Instant (EUR)">SEPA Corporate Instant (EUR)</option>
-                <option value="Fedwire Real-Time Gross Settlement">Fedwire RTGS (USD)</option>
-                <option value="Institutional Crypto Custody (USDC/USDT)">
-                  Institutional Stablecoin Vault (USDC)
-                </option>
+                {CRYPTO_DEPOSIT_METHODS.map((method) => (
+                  <option key={method.id} value={method.id}>
+                    {method.label} - {method.network}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -2750,9 +2751,27 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
               />
             </div>
 
-            <div className="p-3 rounded-lg bg-[#E5DFD3] dark:bg-[#141D26]/70 text-[11px] text-[#2C3B4D] dark:text-[#C9C1B1] border border-[#C9C1B1]/60 dark:border-[#FFB162]/15">
-              Escrow Custody Vault: Barclays PLC London (Segregated Trust No. 994-KRONBERG-LON). Admin clearance required before ledger credit.
-            </div>
+            {(() => {
+              const selectedMethod = getCryptoDepositMethod(depositMethod);
+              return (
+                <div className="p-3 rounded-lg bg-[#E5DFD3] dark:bg-[#141D26]/70 text-[11px] text-[#2C3B4D] dark:text-[#C9C1B1] border border-[#C9C1B1]/60 dark:border-[#FFB162]/15 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#1B2632] dark:text-[#EEE9DF]">
+                      {selectedMethod.network} Deposit Address
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void navigator.clipboard?.writeText(selectedMethod.address)}
+                      className="text-[#A35139] dark:text-[#FFB162] font-semibold cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                  <code className="block break-all font-mono text-[10px]">{selectedMethod.address}</code>
+                  <p>Send only {selectedMethod.label} on {selectedMethod.network}. Incorrect networks may result in permanent loss.</p>
+                </div>
+              );
+            })()}
 
             {actionError && (
               <p className="text-xs text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 p-2.5 rounded-lg border border-rose-200 dark:border-rose-700/40">
